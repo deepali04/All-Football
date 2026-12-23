@@ -9,6 +9,7 @@
     "dev:client": "npm --prefix client run dev",
     "typecheck": "npm --prefix server run typecheck && npm --prefix client run typecheck",
     "test": "npm --prefix server test && npm --prefix client test",
+    "benchmark": "npm --prefix server run benchmark",
     "build": "npm --prefix server run build && npm --prefix client run build",
     "docker:up": "docker compose up --build",
     "docker:down": "docker compose down -v"
