@@ -1,7 +1,7 @@
 {
-  "name": "AllFootball",
-  "version": "1.0.0",
-  "description": "CS554 Final project Devloopers",
+  "name": "all-football-server",
+  "version": "1.1.0",
+  "description": "Real-time European soccer analytics GraphQL & streaming backend for All-Football",
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
@@ -9,14 +9,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rushabh1605/devloopers.git"
+    "url": "git+https://github.com/deepali04/All-Football.git"
   },
-  "author": "Devloopers",
+  "author": "Deepali Nagwade",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/rushabh1605/devloopers/issues"
+    "url": "https://github.com/deepali04/All-Football/issues"
   },
-  "homepage": "https://github.com/rushabh1605/devloopers#readme",
+  "homepage": "https://github.com/deepali04/All-Football#readme",
   "dependencies": {
     "apollo-server": "^3.12.0",
     "axios": "^1.4.0",

@@ -1,6 +1,6 @@
 {
   "mongoConfig": {
-    "serverUrl": "https://data.mongodb-api.com/app/data-ccqew/endpoint/data/v1",
-    "database": "devloopers"
+    "serverUrl": "mongodb://localhost:27017",
+    "database": "all_football"
   }
 }

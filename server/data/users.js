@@ -332,12 +332,12 @@ if(userData.coins >=200){
   }
     if (x.result===0){
 
-    const API_KEY = 'XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX';
-    const API_HOST = 'api-football-v1.p.rapidapi.com';
+    const API_KEY = process.env.RAPIDAPI_KEY || '';
+    const API_HOST = process.env.RAPIDAPI_HOST || 'api-football-v1.p.rapidapi.com';
     const config = {
-      headers:{
-        'X-RapidAPI-Host' : API_HOST,
-        'X-RapidAPI-Key' : API_KEY
+      headers: {
+        'X-RapidAPI-Host': API_HOST,
+        'X-RapidAPI-Key': API_KEY
       }
     };
   
