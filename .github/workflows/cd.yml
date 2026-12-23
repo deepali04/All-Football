@@ -1,0 +1,62 @@
+name: CD - Build & Release Artifacts
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-release-artifacts:
+    name: Build Production Artifacts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build server artifact (when present)
+        id: server
+        run: |
+          if [ -f "server/package.json" ]; then
+            cd server
+            if [ -f "package-lock.json" ]; then npm ci; else npm install; fi
+            npm run build --if-present
+            echo "built=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "built=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload server dist artifact
+        if: steps.server.outputs.built == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: all-football-server-dist-${{ github.sha }}
+          path: server/dist
+          retention-days: 14
+
+      - name: Build client artifact (when present)
+        id: client
+        run: |
+          if [ -f "client/package.json" ]; then
+            cd client
+            if [ -f "package-lock.json" ]; then npm ci; else npm install; fi
+            npm run build --if-present
+            echo "built=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "built=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload client dist artifact
+        if: steps.client.outputs.built == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: all-football-client-dist-${{ github.sha }}
+          path: client/dist
+          retention-days: 14
