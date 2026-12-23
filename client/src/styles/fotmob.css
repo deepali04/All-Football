@@ -244,6 +244,15 @@ body {
   }
 }
 
+@media (max-width: 960px) {
+  .fm-league-layout {
+    grid-template-columns: 1fr !important;
+  }
+  .fm-desktop-sidebar {
+    display: none;
+  }
+}
+
 /* Cards & Panels */
 .fm-card {
   background: var(--fm-card);
