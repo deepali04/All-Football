@@ -294,7 +294,7 @@ export function FollowingPageV3() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(265px, 1fr))',
             gap: 12,
           }}
         >
@@ -310,7 +310,7 @@ export function FollowingPageV3() {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: 10,
-                  padding: '11px 14px',
+                  padding: '12px 14px',
                   borderRadius: 12,
                   background: 'var(--fm-card-elevated)',
                   border: '1px solid var(--fm-border-subtle)',
@@ -326,16 +326,26 @@ export function FollowingPageV3() {
                     color: 'var(--fm-text)',
                     fontWeight: 600,
                     fontSize: 13.5,
+                    minWidth: 0,
+                    flex: 1,
                   }}
                 >
                   <TeamCrest logo={club.teamLogo} name={club.teamName} size={28} />
-                  <span>{club.teamName}</span>
+                  <span
+                    style={{
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    {club.teamName}
+                  </span>
                 </Link>
 
                 <button
                   type="button"
                   className={`fm-pill ${followed ? 'primary' : ''}`}
-                  style={{ padding: '5px 10px', fontSize: 12 }}
+                  style={{ padding: '5px 11px', fontSize: 12, flexShrink: 0 }}
                   disabled={busyId === club.teamId}
                   onClick={() => handleToggleTeam(club)}
                 >

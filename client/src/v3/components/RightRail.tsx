@@ -235,7 +235,7 @@ export function RightRail() {
           <table className="fm-table">
             <thead>
               <tr>
-                <th style={{ width: 28 }}>#</th>
+                <th style={{ width: 38 }}>#</th>
                 <th>Team</th>
                 <th className="num">PL</th>
                 <th className="num">GD</th>
@@ -245,19 +245,29 @@ export function RightRail() {
             <tbody>
               {firstGroup.entries.slice(0, 6).map((row) => (
                 <tr key={row.teamId}>
-                  <td className="mono" style={{ fontSize: 12, color: 'var(--fm-text-secondary)' }}>
+                  <td
+                    className="mono"
+                    style={{ fontSize: 12, color: 'var(--fm-text-secondary)', whiteSpace: 'nowrap' }}
+                  >
                     <span
                       style={{
-                        display: 'inline-block',
-                        width: 3,
-                        height: 14,
-                        borderRadius: 2,
-                        background: row.noteColor || 'transparent',
-                        marginRight: 6,
-                        verticalAlign: 'middle',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
                       }}
-                    />
-                    {row.rank}
+                    >
+                      <span
+                        style={{
+                          display: 'inline-block',
+                          width: 3,
+                          height: 14,
+                          borderRadius: 2,
+                          background: row.noteColor || 'transparent',
+                          flexShrink: 0,
+                        }}
+                      />
+                      <span>{row.rank}</span>
+                    </span>
                   </td>
                   <td>
                     <Link

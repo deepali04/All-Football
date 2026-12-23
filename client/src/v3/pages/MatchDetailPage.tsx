@@ -173,6 +173,30 @@ export function MatchDetailPage() {
   const isLive = match.state === 'in';
   const isPre = match.state === 'pre';
 
+  const NOISE_TYPES = new Set([
+    'start delay',
+    'end delay',
+    'start half',
+    'start 2nd half',
+    'end regular time',
+    'end 2nd half',
+    'kickoff',
+  ]);
+  const cleanEvents = data.events.filter((ev) => {
+    const t = ev.type.toLowerCase();
+    if (ev.isGoal || ev.isCard) return true;
+    if (NOISE_TYPES.has(t)) return false;
+    return ev.players.length > 0 || t.includes('halftime') || t.includes('full time');
+  });
+
+  const formatStatValue = (label: string, name: string, raw: string, num: number) => {
+    const isPct = label.includes('%') || name.toLowerCase().includes('pct');
+    if (isPct && !raw.includes('%') && num >= 0 && num <= 1) {
+      return `${Math.round(num * 100)}%`;
+    }
+    return raw;
+  };
+
   return (
     <div className="fm-page" style={{ maxWidth: 980, display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
@@ -340,7 +364,7 @@ export function MatchDetailPage() {
             className={`fm-tab ${tab === 'events' ? 'active' : ''}`}
             onClick={() => setTab('events')}
           >
-            Events ({data.events.length})
+            Events ({cleanEvents.length})
           </button>
           <button
             type="button"
@@ -369,7 +393,7 @@ export function MatchDetailPage() {
       {/* EVENTS TAB */}
       {tab === 'events' && (
         <div className="fm-card fm-card-pad">
-          {data.events.length === 0 ? (
+          {cleanEvents.length === 0 ? (
             <div style={{ color: 'var(--fm-text-secondary)', fontSize: 13.5, textAlign: 'center', padding: 18 }}>
               {isPre
                 ? 'Match events will appear here once the fixture kicks off.'
@@ -377,7 +401,7 @@ export function MatchDetailPage() {
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {data.events.map((ev) => (
+              {cleanEvents.map((ev) => (
                 <div
                   key={ev.id}
                   style={{
@@ -399,9 +423,11 @@ export function MatchDetailPage() {
                         <div style={{ fontWeight: ev.isGoal ? 800 : 600 }}>
                           {ev.players.length > 0 ? ev.players.join(', ') : ev.type}
                         </div>
-                        <div style={{ fontSize: 11.5, color: 'var(--fm-text-secondary)' }}>
-                          {ev.type}
-                        </div>
+                        {ev.players.length > 0 && (
+                          <div style={{ fontSize: 11.5, color: 'var(--fm-text-secondary)' }}>
+                            {ev.type}
+                          </div>
+                        )}
                       </>
                     )}
                   </div>
@@ -418,9 +444,11 @@ export function MatchDetailPage() {
                         <div style={{ fontWeight: ev.isGoal ? 800 : 600 }}>
                           {ev.players.length > 0 ? ev.players.join(', ') : ev.type}
                         </div>
-                        <div style={{ fontSize: 11.5, color: 'var(--fm-text-secondary)' }}>
-                          {ev.type}
-                        </div>
+                        {ev.players.length > 0 && (
+                          <div style={{ fontSize: 11.5, color: 'var(--fm-text-secondary)' }}>
+                            {ev.type}
+                          </div>
+                        )}
                       </>
                     )}
                   </div>
@@ -465,7 +493,7 @@ export function MatchDetailPage() {
                           color: homeLeads ? 'var(--fm-live)' : 'var(--fm-text)',
                         }}
                       >
-                        {st.homeValue}
+                        {formatStatValue(st.label, st.name, st.homeValue, st.homeNumeric)}
                       </span>
                       <span style={{ color: 'var(--fm-text-secondary)', fontWeight: 600 }}>
                         {st.label}
@@ -477,7 +505,7 @@ export function MatchDetailPage() {
                           color: awayLeads ? 'var(--fm-live)' : 'var(--fm-text)',
                         }}
                       >
-                        {st.awayValue}
+                        {formatStatValue(st.label, st.name, st.awayValue, st.awayNumeric)}
                       </span>
                     </div>
 

@@ -98,7 +98,7 @@ export function TopBar() {
               id="global-search-input"
               className="fm-search-input"
               type="search"
-              placeholder="Search leagues, MLS & European clubs, players..."
+              placeholder="Search leagues, clubs, players..."
               value={query}
               onFocus={() => setOpen(true)}
               onChange={(e) => {

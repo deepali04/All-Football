@@ -2,9 +2,11 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 export type ThemeMode = 'light' | 'dark';
 
+const THEME_STORAGE_KEY = 'all-football-v3-theme';
+
 function detectInitialTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'dark';
-  const saved = window.localStorage.getItem('all-football-theme');
+  const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
   if (saved === 'light' || saved === 'dark') return saved;
   return 'dark';
 }
@@ -28,14 +30,14 @@ const uiSlice = createSlice({
     setTheme(state, action: PayloadAction<ThemeMode>) {
       state.theme = action.payload;
       if (typeof window !== 'undefined') {
-        window.localStorage.setItem('all-football-theme', action.payload);
+        window.localStorage.setItem(THEME_STORAGE_KEY, action.payload);
       }
     },
     toggleTheme(state) {
       const next: ThemeMode = state.theme === 'dark' ? 'light' : 'dark';
       state.theme = next;
       if (typeof window !== 'undefined') {
-        window.localStorage.setItem('all-football-theme', next);
+        window.localStorage.setItem(THEME_STORAGE_KEY, next);
       }
     },
     openMatchDrawer(state, action: PayloadAction<string>) {
