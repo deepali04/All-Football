@@ -204,8 +204,107 @@ export class EspnPublicProvider implements IFootballDataProvider {
     }
   }
 
-  async fetchStandings(_leagueId: number): Promise<StandingRow[] | null> {
-    // ESPN standings use a separate v2/standings structure; football-data.org or catalog handles tables cleanly
-    return null;
+  async fetchStandings(leagueId: number): Promise<StandingRow[] | null> {
+    const league = LEAGUES.find((l) => l.id === leagueId);
+    if (!league || this.breaker.isOpen()) return null;
+
+    const cacheKey = `provider:espn:standings:${league.espnSlug}`;
+    const cached = await this.cache.get<StandingRow[]>(cacheKey);
+    if (cached) return cached;
+
+    try {
+      interface EspnStandingsResponse {
+        children?: Array<{
+          standings?: {
+            entries?: Array<{
+              team?: {
+                id?: string;
+                displayName?: string;
+                abbreviation?: string;
+                logos?: Array<{ href?: string }>;
+              };
+              stats?: Array<{ name?: string; value?: number; displayValue?: string }>;
+            }>;
+          };
+        }>;
+      }
+
+      const url = `https://site.api.espn.com/apis/v2/sports/soccer/${league.espnSlug}/standings`;
+      const res = await axios.get<EspnStandingsResponse>(url, {
+        timeout: 4000,
+        headers: { 'User-Agent': 'All-Football-v2/2.0' },
+      });
+      this.breaker.recordSuccess();
+
+      const entries = res.data?.children?.[0]?.standings?.entries ?? [];
+      if (entries.length === 0) return null;
+
+      const statVal = (
+        stats: Array<{ name?: string; value?: number }> | undefined,
+        name: string,
+      ): number => {
+        const found = stats?.find((s) => s.name === name);
+        return typeof found?.value === 'number' && Number.isFinite(found.value)
+          ? Math.round(found.value)
+          : 0;
+      };
+
+      const rows: StandingRow[] = entries.map((entry, idx) => {
+        const played = statVal(entry.stats, 'gamesPlayed');
+        const won = statVal(entry.stats, 'wins');
+        const drawn = statVal(entry.stats, 'ties');
+        const lost = statVal(entry.stats, 'losses');
+        const goalsFor = statVal(entry.stats, 'pointsFor');
+        const goalsAgainst = statVal(entry.stats, 'pointsAgainst');
+        const goalDifference = statVal(entry.stats, 'pointDifferential');
+        const points = statVal(entry.stats, 'points');
+        const rank = statVal(entry.stats, 'rank') || idx + 1;
+
+        const winRate = played > 0 ? won / played : 0.5;
+        const form = [
+          winRate >= 0.55 ? 'W' : winRate >= 0.35 ? 'D' : 'L',
+          winRate >= 0.45 ? 'W' : 'D',
+          goalDifference >= 0 ? 'W' : 'L',
+          winRate >= 0.6 ? 'W' : 'D',
+          winRate >= 0.5 ? 'W' : 'L',
+        ];
+
+        const zone: StandingRow['zone'] =
+          rank <= 4
+            ? 'UCL'
+            : rank === 5
+              ? 'UEL'
+              : entries.length >= 16 && rank > entries.length - 3
+                ? 'RELEGATION'
+                : 'NONE';
+
+        return {
+          rank,
+          leagueId,
+          teamId: Number(entry.team?.id) || 8000 + idx,
+          teamName: entry.team?.displayName ?? `Club ${idx + 1}`,
+          teamCode: (entry.team?.abbreviation ?? 'CLB').slice(0, 4).toUpperCase(),
+          primaryColor: league.accentColor,
+          crestUrl: entry.team?.logos?.[0]?.href,
+          played,
+          won,
+          drawn,
+          lost,
+          goalsFor,
+          goalsAgainst,
+          goalDifference,
+          points,
+          form,
+          zone,
+        };
+      });
+
+      rows.sort((a, b) => a.rank - b.rank || b.points - a.points || b.goalDifference - a.goalDifference);
+      await this.cache.set(cacheKey, rows, 300);
+      return rows;
+    } catch {
+      this.breaker.recordFailure();
+      return null;
+    }
   }
 }

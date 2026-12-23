@@ -144,6 +144,7 @@ export function StandingsPage() {
                               code: row.teamCode,
                               name: row.teamName,
                               primaryColor: row.primaryColor,
+                              crestUrl: row.crestUrl,
                             }}
                             size={22}
                           />
