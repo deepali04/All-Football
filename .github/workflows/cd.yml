@@ -35,7 +35,7 @@ jobs:
 
       - name: Upload server dist artifact
         if: steps.server.outputs.built == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: all-football-server-dist-${{ github.sha }}
           path: server/dist
@@ -55,7 +55,7 @@ jobs:
 
       - name: Upload client dist artifact
         if: steps.client.outputs.built == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: all-football-client-dist-${{ github.sha }}
           path: client/dist
