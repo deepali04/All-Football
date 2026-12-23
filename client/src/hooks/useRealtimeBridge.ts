@@ -34,10 +34,13 @@ interface BootstrapResponse {
 export function useRealtimeBridge(): { loading: boolean; error: string | null; refetch: () => void } {
   const dispatch = useAppDispatch();
   const activeUserId = useAppSelector((s) => s.user.activeUserId);
+  const wsStatus = useAppSelector((s) => s.telemetry.wsStatus);
 
+  // Use WS push when connected; gracefully fall back to 2s HTTP polling in HTTP-only preview proxies
   const { data, loading, error, refetch } = useQuery<BootstrapResponse>(GET_BOOTSTRAP_DATA, {
     variables: { userId: activeUserId },
     fetchPolicy: 'network-only',
+    pollInterval: wsStatus === 'connected' ? 0 : 2000,
   });
 
   useEffect(() => {
@@ -61,6 +64,7 @@ export function useRealtimeBridge(): { loading: boolean; error: string | null; r
   }, [data, dispatch]);
 
   useSubscription<{ matchUpdated: MatchUpdateEnvelope }>(MATCH_UPDATED_SUBSCRIPTION, {
+    skip: wsStatus === 'http-fallback',
     onData: ({ data: subResult }) => {
       const envelope = subResult.data?.matchUpdated;
       if (!envelope) return;
@@ -83,6 +87,7 @@ export function useRealtimeBridge(): { loading: boolean; error: string | null; r
   });
 
   useSubscription<{ streamMetricsUpdated: StreamMetrics }>(STREAM_METRICS_SUBSCRIPTION, {
+    skip: wsStatus === 'http-fallback',
     onData: ({ data: subResult }) => {
       const metrics = subResult.data?.streamMetricsUpdated;
       if (!metrics) return;

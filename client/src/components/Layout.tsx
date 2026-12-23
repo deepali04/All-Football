@@ -56,9 +56,15 @@ export function Layout({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="header-right">
-            <div className="telemetry-pill mono" title="WebSocket status & UI reconciliation p95 latency">
-              <span className={`dot ${wsStatus === 'connected' ? '' : 'warn'}`} />
-              <span>{wsStatus === 'connected' ? 'WS LIVE' : wsStatus.toUpperCase()}</span>
+            <div className="telemetry-pill mono" title="Stream status & UI reconciliation p95 latency">
+              <span className={`dot ${wsStatus === 'connected' || wsStatus === 'http-fallback' ? '' : 'warn'}`} />
+              <span>
+                {wsStatus === 'connected'
+                  ? 'WS LIVE'
+                  : wsStatus === 'http-fallback'
+                    ? 'HTTP LIVE'
+                    : wsStatus.toUpperCase()}
+              </span>
               <span>·</span>
               <span>p95 {clientP95Ms > 0 ? `${clientP95Ms}ms` : `${serverMetrics?.latency.p95Ms ?? 0}ms`}</span>
             </div>
