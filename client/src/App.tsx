@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { type ReactNode } from 'react';
+import { BrowserRouter, MemoryRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { MatchDetailDrawer } from './components/MatchDetailDrawer';
 import { useRealtimeBridge } from './hooks/useRealtimeBridge';
@@ -7,6 +8,19 @@ import { FollowingPage } from './pages/FollowingPage';
 import { LiveMatchesPage } from './pages/LiveMatchesPage';
 import { PredictionsPage } from './pages/PredictionsPage';
 import { StandingsPage } from './pages/StandingsPage';
+
+function SafeRouter({ children }: { children: ReactNode }) {
+  const isSandboxedOrigin =
+    typeof window !== 'undefined' &&
+    (window.location.origin === 'null' ||
+      window.location.protocol === 'file:' ||
+      window.location.protocol === 'about:');
+
+  if (isSandboxedOrigin) {
+    return <MemoryRouter initialEntries={['/']}>{children}</MemoryRouter>;
+  }
+  return <BrowserRouter>{children}</BrowserRouter>;
+}
 
 function AppRoutes() {
   const { loading, error, refetch } = useRealtimeBridge();
@@ -45,9 +59,9 @@ function AppRoutes() {
 
 export function App() {
   return (
-    <BrowserRouter>
+    <SafeRouter>
       <AppRoutes />
-    </BrowserRouter>
+    </SafeRouter>
   );
 }
 
