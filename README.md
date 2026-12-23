@@ -1,4 +1,4 @@
-# All-Football — Real-Time European Soccer Analytics
+# All-Football — Global Live Scores, Standings, MLS & Squads
 
 [![CI](https://github.com/deepali04/All-Football/actions/workflows/ci.yml/badge.svg)](https://github.com/deepali04/All-Football/actions/workflows/ci.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)
@@ -7,22 +7,27 @@
 ![Apollo Server](https://img.shields.io/badge/Apollo_Server-4-311C87?logo=apollographql&logoColor=white)
 ![Apache Kafka](https://img.shields.io/badge/Kafka_%2F_Redpanda-Streaming-231F20?logo=apachekafka&logoColor=white)
 
-A full-stack, real-time European soccer analytics platform streaming live match telemetry across **24+ concurrent matches** over **Apache Kafka / Redpanda** and **GraphQL WebSocket Subscriptions (`graphql-ws`)** into a strictly typed **Vite + React 19 + Redux Toolkit** dashboard with **Light & Dark modes** and **sub-100ms end-to-end delivery**.
+A full-stack football app with a **FotMob-style 3-column Dark/Light UI**. It shows **100% real data** for **16 leagues, including MLS**: live and finished scores by date, **standings by season** (MLS Eastern & Western Conferences included), **every club in each league**, **current squads**, and full match pages with stats, events, lineups, and commentary.
 
-Runs out of the box with **zero paid API keys** by combining real live fixtures & 20-club league tables from the **ESPN Public Soccer API** (plus optional free **`football-data.org` v4** support) with an always-on **24-Match Live Simulator**.
+It needs **no paid API keys**. All data comes from the public **ESPN Soccer API**, with official league logos and club crests. A separate **Stream Lab** (`/stream`) keeps the original real-time engineering demo: **24 concurrent simulated matches** streamed over **Apache Kafka / Redpanda** and **GraphQL WebSocket subscriptions (`graphql-ws`)** with **sub-100ms delivery**.
 
 ---
 
 ## Interface Showcase
 
-### Light Mode — European Match Center (Live Zero-Key ESPN Feed + Telemetry Strip)
-![All-Football Light Mode European Match Center](docs/screenshots/live-center-light.png)
+### Home Match Center — Dark Mode (Leagues · Matches by League · Live News · Mini Table)
+![All-Football Home Match Center](docs/screenshots/v3-home-dark.png)
 
-### Dark Mode — Live Hybrid Stream & Match Detail Drawer (SVG Momentum Chart + Head-to-Head Stats)
-![All-Football Dark Mode Match Detail Drawer](docs/screenshots/match-drawer-dark.png)
+### MLS — Eastern & Western Conference Tables with Season Picker
+![All-Football MLS Conferences](docs/screenshots/v3-mls-conferences.png)
 
-### Light Mode — Live 20-Club Standings & Player Leaders (Real Club Crests + Qualification Zones)
-![All-Football Standings and Player Leaders](docs/screenshots/standings-light.png)
+### Club Page — Inter Miami CF Current Squad by Position
+![All-Football Inter Miami CF Squad](docs/screenshots/v3-inter-miami-squad.png)
+
+### Match Page — Real Events Timeline, Stats, Lineups & Commentary
+![All-Football Match Detail](docs/screenshots/v3-match-detail.png)
+
+> Screenshots are reproducible with `scripts/capture-screenshots.sh` (headless Chrome against the running dev server).
 
 ---
 
@@ -88,19 +93,19 @@ Reproducible locally via `npm run benchmark` ([`server/src/benchmark.ts`](server
 | End-to-End WebSocket Delivery (`max`) | **6.0 ms** | `< 100 ms` |
 | Broker Dispatch Latency (`p50` / `p95`) | **0.2 ms / 1.0 ms** | `< 25 ms` |
 | Sustained Throughput | **353.4 events / sec** | — |
-| Automated Test Suite (`Vitest`) | **11 / 11 passing** (server + client) | 100% green |
+| Automated Test Suite (`Vitest`) | **18 / 18 passing** (11 server + 7 client) | 100% green |
 
 ---
 
 ## Key Capabilities
 
-- **Zero-Key Multi-Provider Ingestion:** Fetches real fixtures, live scores, venues, official club crests, and 20-club standings from the **ESPN Public Soccer API** out of the box, with optional `football-data.org` v4 (`FOOTBALL_DATA_API_KEY`) and API-Football (`RAPIDAPI_KEY`) adapters protected by TTL caching and a `CircuitBreaker`.
-- **Three Runtime Data Modes (Switchable Live in UI):**
-  - **Hybrid (Default):** Real ESPN fixtures & standings alongside 24 concurrent live simulated matches.
-  - **Live API:** Exclusively real-world ESPN / `football-data.org` matches and standings.
-  - **Sim 24:** 100% offline deterministic 24-match streaming showcase.
-- **Editorial Light & Dark Mode UI:** Warm alabaster light theme & deep carbon dark theme with `Newsreader` + `Plus Jakarta Sans` + `JetBrains Mono` (`tabular-nums`), live horizontal **Event Wire**, interactive **Match Detail Drawer** (custom SVG momentum flow chart, head-to-head stat bars, minute-by-minute timeline, tactical lineups), **Standings & Player Leaders**, **Club & Player Explorer**, **Following Feed**, and **Predictions Arena** (with coin rewards and Pro unlock at 200 pts).
-- **`O(1)` High-Frequency Render Isolation:** Normalized `matchesSlice` separates a stable filter index from volatile match entities and bypasses redundant Apollo cache normalization (`fetchPolicy: 'no-cache'`) on WebSocket subscription frames so routine score/stat updates re-render only the single affected memoized `MatchCard`.
+- **16 Real Leagues, Including MLS:** Premier League, Champions League, LaLiga, FIFA World Cup, Bundesliga, **MLS**, Serie A, Europa League, Ligue 1, Liga MX, Eredivisie, Primeira Liga, EFL Championship, FA Cup, Brasileirão, and Saudi Pro League. Each uses its official light and dark logo.
+- **Standings by Season:** A season picker on every league page (2022 → current). Multi-group tables are handled correctly: MLS Eastern & Western Conferences, World Cup groups, and the 36-club Champions League table, with qualification-zone colors and legends.
+- **Every Club & Current Squad:** An All Teams tab lists every club in a league (for example, all 30 MLS clubs). Each club page shows the current squad grouped by position, plus the full season schedule.
+- **Real Match Pages:** Score, venue, attendance, a filtered key-events timeline (goals, cards, substitutions), boxscore stat bars, starting XIs and substitutes with formations, and play-by-play commentary.
+- **FotMob-Style UX:** Dark mode by default with a Light mode toggle, a `< Date >` picker that jumps to the nearest matchday on quiet days, `Live` / `By time` / `Following` filters, `Ctrl K` global search across leagues, clubs, and players, live ESPN news, and a mini-standings carousel.
+- **Sign In & Follows:** Google and email sign-in to save followed clubs and players, behind a small account API (`/api/v3/account/*`) designed so Firebase Auth and Firestore can be swapped in at deploy time.
+- **Stream Lab (`/stream`):** The original Apollo 4 + `graphql-ws` + Kafka/Redpanda pipeline, kept separate from the real-data pages. It streams 24 concurrent simulated matches and uses a normalized `O(1)` Redux match index so each score update re-renders only the affected `MatchCard`.
 
 ---
 
@@ -153,6 +158,13 @@ npm run build       # Build production server (tsc) and code-split client (Vite)
 
 | Protocol | Endpoint | Description |
 | --- | --- | --- |
+| REST (v3) | `GET /api/v3/leagues` | 16 supported leagues with official light/dark logos and available seasons |
+| REST (v3) | `GET /api/v3/matches?date=YYYYMMDD` | Real matches for a date, grouped by league |
+| REST (v3) | `GET /api/v3/leagues/:slug/standings?season=YYYY` | Standings by season (multi-group, e.g. MLS conferences) |
+| REST (v3) | `GET /api/v3/leagues/:slug/teams` · `/teams/:teamId` | All clubs in a league · club squad, record, and season schedule |
+| REST (v3) | `GET /api/v3/matches/:slug/:eventId` | Match page data: stats, key events, lineups, commentary |
+| REST (v3) | `GET /api/v3/news?league=` · `GET /api/v3/search?q=` | Live ESPN news · search across leagues, clubs, and players |
+| REST (v3) | `POST /api/v3/auth/google` · `/auth/login` · `/auth/register` | Sign-in, plus `/api/v3/account/:userId/follows` (and `/team`, `/player`) for saved follows |
 | GraphQL HTTP | `POST /graphql` | Queries (`leagues`, `liveMatches`, `standings`, `topScorers`, `topAssists`, `search`, `userProfile`, `predictions`, `streamMetrics`) & Mutations (`toggleFollowTeam`, `toggleFollowPlayer`, `createPrediction`, `setDataMode`, `setSimulatorConfig`, `triggerDemoGoal`) |
 | GraphQL WS | `WS /graphql` | `graphql-ws` subscriptions (`matchUpdated`, `matchEventFeed`, `streamMetricsUpdated`) |
 | REST | `GET /api/health` | Liveness, uptime, active match counts, and infrastructure adapter status |
