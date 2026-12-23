@@ -9,7 +9,8 @@ This project is executed as a production-style milestone (**v2.0 Modernization**
 | Task | GitHub Issue | Branch | Primary Scope | Status |
 | --- | --- | --- | --- | --- |
 | **Task 1** | [#1](https://github.com/deepali04/All-Football/issues/1) | `docs/architecture-and-governance` | Architecture docs, API provider spec, ADRs, PR/Issue templates, secret & metadata cleanup | Merged ([PR #8](https://github.com/deepali04/All-Football/pull/8)) |
-| **Cleanup** | [#9](https://github.com/deepali04/All-Football/issues/9) | `chore/cleanup-legacy-v1-code` | Remove legacy v1 CRA 3 / React 16 `client/` and Apollo 3 JS `server/` code before v2 implementation | In Progress |
+| **Cleanup** | [#9](https://github.com/deepali04/All-Football/issues/9) | `chore/cleanup-legacy-v1-code` | Remove legacy v1 CRA 3 / React 16 `client/` and Apollo 3 JS `server/` code before v2 implementation | Merged ([PR #10](https://github.com/deepali04/All-Football/pull/10)) |
+| **CI/CD** | [#11](https://github.com/deepali04/All-Football/issues/11) | `chore/setup-ci-cd` | GitHub Actions CI (`hygiene`, `server`, `client`, `docker`), CD release artifacts, and Dependabot | In Progress |
 | **Task 2** | [#2](https://github.com/deepali04/All-Football/issues/2) | `feat/backend-apollo4-ws` | TypeScript Express + Apollo Server 4 + `graphql-ws` subscriptions + REST API + Redis/Mongo abstraction | Planned |
 | **Task 3** | [#3](https://github.com/deepali04/All-Football/issues/3) | `feat/kafka-streaming-and-providers` | Apache Kafka / Redpanda (`kafkajs`) pipeline + latency tracker + ESPN / `football-data.org` adapters + 24-Match Live Simulator | Planned |
 | **Task 4** | [#4](https://github.com/deepali04/All-Football/issues/4) | `feat/frontend-vite-ts-redux` | Migrate `client/` from CRA 3 / React 16 to Vite + React 19 + TypeScript + Redux Toolkit + Apollo WS Split Link | Planned |
