@@ -332,6 +332,7 @@ export const typeDefs = `#graphql
     createPrediction(input: CreatePredictionInput!): Prediction!
     setDataMode(mode: DataMode!): StreamMetrics!
     setSimulatorConfig(paused: Boolean, speedMultiplier: Float): StreamMetrics!
+    triggerDemoGoal(matchId: ID): LiveMatch
   }
 
   type Subscription {

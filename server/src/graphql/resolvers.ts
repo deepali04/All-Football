@@ -84,6 +84,9 @@ export function createResolvers(football: FootballService, users: IUserRepositor
         _: unknown,
         args: { paused?: boolean | null; speedMultiplier?: number | null },
       ) => football.setSimulatorConfig(args.paused, args.speedMultiplier),
+
+      triggerDemoGoal: (_: unknown, args: { matchId?: string | null }) =>
+        football.triggerDemoGoal(args.matchId),
     },
 
     Subscription: {

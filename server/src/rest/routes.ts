@@ -81,5 +81,20 @@ export function createRestRouter(football: FootballService): Router {
     res.json(metrics);
   });
 
+  router.post('/simulator/goal', async (req, res) => {
+    const body = (req.body ?? {}) as { matchId?: string };
+    const updated = await football.triggerDemoGoal(body.matchId);
+    if (!updated) {
+      res.status(404).json({ error: 'No simulated match available' });
+      return;
+    }
+    res.json(updated);
+  });
+
+  router.post('/providers/sync', async (_req, res) => {
+    const synced = await football.syncExternalProviders();
+    res.json({ synced, metrics: football.getStreamMetrics() });
+  });
+
   return router;
 }
