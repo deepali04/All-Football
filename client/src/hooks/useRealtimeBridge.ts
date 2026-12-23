@@ -130,6 +130,7 @@ export function useRealtimeBridge(): { loading: boolean; error: string | null; r
 
   useSubscription<{ matchUpdated: MatchUpdateEnvelope }>(MATCH_UPDATED_SUBSCRIPTION, {
     skip: previewFallbackActive || wsStatus === 'http-fallback',
+    fetchPolicy: 'no-cache',
     onData: ({ data: subResult }) => {
       const envelope = subResult.data?.matchUpdated;
       if (!envelope) return;
@@ -153,6 +154,7 @@ export function useRealtimeBridge(): { loading: boolean; error: string | null; r
 
   useSubscription<{ streamMetricsUpdated: StreamMetrics }>(STREAM_METRICS_SUBSCRIPTION, {
     skip: previewFallbackActive || wsStatus === 'http-fallback',
+    fetchPolicy: 'no-cache',
     onData: ({ data: subResult }) => {
       const metrics = subResult.data?.streamMetricsUpdated;
       if (!metrics) return;

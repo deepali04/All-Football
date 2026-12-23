@@ -14,47 +14,41 @@ import {
 
 export function LiveMatchesPage({ loading }: { loading: boolean }) {
   const dispatch = useAppDispatch();
-  const { leagues, entities, ids } = useAppSelector((s) => s.matches);
+  const leagues = useAppSelector((s) => s.matches.leagues);
+  const matchIndex = useAppSelector((s) => s.matches.index);
   const { leagueId, status, searchQuery } = useAppSelector((s) => s.filters);
   const followedTeamIds = useAppSelector((s) => s.user.profile?.followedTeamIds ?? []);
 
   const leagueCounts = useMemo(() => {
     const counts: Record<number, number> = {};
-    for (const id of ids) {
-      const m = entities[id];
-      if (!m) continue;
-      counts[m.leagueId] = (counts[m.leagueId] ?? 0) + 1;
+    for (const item of matchIndex) {
+      counts[item.leagueId] = (counts[item.leagueId] ?? 0) + 1;
     }
     return counts;
-  }, [entities, ids]);
+  }, [matchIndex]);
 
   const filteredIds = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return ids.filter((id) => {
-      const m = entities[id];
-      if (!m) return false;
-      if (leagueId !== null && m.leagueId !== leagueId) return false;
-      if (status === 'FOLLOWING') {
-        if (
-          !followedTeamIds.includes(m.homeTeam.id) &&
-          !followedTeamIds.includes(m.awayTeam.id)
-        ) {
+    return matchIndex
+      .filter((m) => {
+        if (leagueId !== null && m.leagueId !== leagueId) return false;
+        if (status === 'FOLLOWING') {
+          if (
+            !followedTeamIds.includes(m.homeTeamId) &&
+            !followedTeamIds.includes(m.awayTeamId)
+          ) {
+            return false;
+          }
+        } else if (status !== 'ALL' && m.status !== status) {
           return false;
         }
-      } else if (status !== 'ALL' && m.status !== status) {
-        return false;
-      }
-      if (q) {
-        return (
-          m.homeTeam.name.toLowerCase().includes(q) ||
-          m.awayTeam.name.toLowerCase().includes(q) ||
-          m.leagueName.toLowerCase().includes(q) ||
-          m.venue.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
-  }, [entities, ids, leagueId, status, searchQuery, followedTeamIds]);
+        if (q) {
+          return m.searchText.includes(q);
+        }
+        return true;
+      })
+      .map((m) => m.id);
+  }, [matchIndex, leagueId, status, searchQuery, followedTeamIds]);
 
   return (
     <div>
@@ -91,7 +85,7 @@ export function LiveMatchesPage({ loading }: { loading: boolean }) {
             onClick={() => dispatch(setLeagueFilter(null))}
           >
             <span>All Competitions</span>
-            <span className="btn-count mono">{ids.length}</span>
+            <span className="btn-count mono">{matchIndex.length}</span>
           </button>
           {leagues.map((l) => (
             <button
@@ -128,7 +122,7 @@ export function LiveMatchesPage({ loading }: { loading: boolean }) {
         </div>
       </div>
 
-      {loading && ids.length === 0 ? (
+      {loading && matchIndex.length === 0 ? (
         <div className="surface-card">Hydrating live European fixtures...</div>
       ) : filteredIds.length === 0 ? (
         <div
