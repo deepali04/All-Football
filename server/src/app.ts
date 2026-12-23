@@ -18,6 +18,9 @@ import { ProviderCoordinator } from './providers/providerCoordinator.js';
 import { createRestRouter } from './rest/routes.js';
 import { LiveMatchSimulator } from './simulator/matchSimulator.js';
 import { createMatchEventStream, type IMatchEventStream } from './streaming/eventStream.js';
+import { AccountFollowsStore } from './v3/accountStore.js';
+import { EspnGlobalService } from './v3/espnGlobalService.js';
+import { createV3Router } from './v3/routes.js';
 
 export interface AppServerOptions extends Partial<ServerEnv> {
   autoStartStreaming?: boolean;
@@ -28,6 +31,7 @@ export interface AppServerInstance {
   httpServer: http.Server;
   apolloServer: ApolloServer<GraphQLContext>;
   football: FootballService;
+  espnGlobal: EspnGlobalService;
   eventStream: IMatchEventStream;
   simulator: LiveMatchSimulator;
   providers: ProviderCoordinator;
@@ -46,6 +50,8 @@ export async function createAppServer(overrides?: AppServerOptions): Promise<App
   const users = await createUserRepository(env.mongodbUri, env.mongodbDb);
   const pubsub = new TypedPubSub<PubSubEvents>();
   const football = new FootballService(cache, users, pubsub, env.dataMode);
+  const espnGlobal = new EspnGlobalService(cache);
+  const followsStore = new AccountFollowsStore();
 
   const eventStream = await createMatchEventStream(env.kafkaBrokers, env.kafkaTopic);
   const simulator = new LiveMatchSimulator(
@@ -218,6 +224,7 @@ export async function createAppServer(overrides?: AppServerOptions): Promise<App
 </html>`);
   });
 
+  app.use('/api/v3', createV3Router(espnGlobal, users, followsStore));
   app.use('/api', createRestRouter(football));
 
   app.use(
@@ -276,6 +283,7 @@ export async function createAppServer(overrides?: AppServerOptions): Promise<App
     httpServer,
     apolloServer,
     football,
+    espnGlobal,
     eventStream,
     simulator,
     providers,
