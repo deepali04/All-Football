@@ -6,6 +6,7 @@ import App from './App';
 import { apolloClient } from './graphql/client';
 import { store } from './store/store';
 import './styles/base.css';
+import './styles/fotmob.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

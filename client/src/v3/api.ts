@@ -1,0 +1,115 @@
+import type {
+  AuthUser,
+  GlobalLeague,
+  RealClubSummary,
+  RealLeagueStandingsResponse,
+  RealMatchDetailResponse,
+  RealMatchesByDateResponse,
+  RealMatchSummaryCard,
+  RealNewsArticle,
+  RealSearchResponse,
+  RealTeamDetailResponse,
+  SavedFollowedPlayer,
+  SavedFollowedTeam,
+  UserFollowsState,
+} from './types';
+
+async function getJson<T>(path: string): Promise<T> {
+  const res = await fetch(path);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error((body as { error?: string }).error ?? `Request failed (${res.status})`);
+  }
+  return (await res.json()) as T;
+}
+
+async function postJson<T>(path: string, payload: unknown): Promise<T> {
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error((body as { error?: string }).error ?? `Request failed (${res.status})`);
+  }
+  return body as T;
+}
+
+export const v3Api = {
+  getLeagues: () => getJson<{ count: number; leagues: GlobalLeague[] }>('/api/v3/leagues'),
+
+  getMatchesByDate: (dateYmd: string, leagueSlug?: string) => {
+    const qs = new URLSearchParams({ date: dateYmd });
+    if (leagueSlug) qs.set('league', leagueSlug);
+    return getJson<RealMatchesByDateResponse>(`/api/v3/matches?${qs.toString()}`);
+  },
+
+  getLeagueFixtures: (slug: string, dateYmd?: string) => {
+    const qs = dateYmd ? `?date=${encodeURIComponent(dateYmd)}` : '';
+    return getJson<{ leagueSlug: string; count: number; matches: RealMatchSummaryCard[] }>(
+      `/api/v3/leagues/${encodeURIComponent(slug)}/fixtures${qs}`,
+    );
+  },
+
+  getStandings: (slug: string, season?: number) => {
+    const qs = season ? `?season=${season}` : '';
+    return getJson<RealLeagueStandingsResponse>(
+      `/api/v3/leagues/${encodeURIComponent(slug)}/standings${qs}`,
+    );
+  },
+
+  getLeagueTeams: (slug: string) =>
+    getJson<{ leagueSlug: string; count: number; teams: RealClubSummary[] }>(
+      `/api/v3/leagues/${encodeURIComponent(slug)}/teams`,
+    ),
+
+  getTeamDetail: (slug: string, teamId: string) =>
+    getJson<RealTeamDetailResponse>(
+      `/api/v3/leagues/${encodeURIComponent(slug)}/teams/${encodeURIComponent(teamId)}`,
+    ),
+
+  getMatchDetail: (slug: string, eventId: string) =>
+    getJson<RealMatchDetailResponse>(
+      `/api/v3/matches/${encodeURIComponent(slug)}/${encodeURIComponent(eventId)}`,
+    ),
+
+  getNews: (leagueSlug = 'all') =>
+    getJson<{ count: number; articles: RealNewsArticle[] }>(
+      `/api/v3/news?league=${encodeURIComponent(leagueSlug)}`,
+    ),
+
+  search: (query: string) =>
+    getJson<RealSearchResponse>(`/api/v3/search?q=${encodeURIComponent(query)}`),
+
+  register: (username: string, email: string, password: string) =>
+    postJson<{ user: AuthUser; follows: UserFollowsState }>('/api/v3/auth/register', {
+      username,
+      email,
+      password,
+    }),
+
+  login: (username: string, password: string) =>
+    postJson<{ user: AuthUser; follows: UserFollowsState }>('/api/v3/auth/login', {
+      username,
+      password,
+    }),
+
+  googleSignIn: (email?: string, name?: string) =>
+    postJson<{ user: AuthUser; provider: 'google'; follows: UserFollowsState }>(
+      '/api/v3/auth/google',
+      { email, name },
+    ),
+
+  getFollows: (userId: string) =>
+    getJson<UserFollowsState>(`/api/v3/account/${encodeURIComponent(userId)}/follows`),
+
+  toggleFollowTeam: (userId: string, team: SavedFollowedTeam) =>
+    postJson<UserFollowsState>(`/api/v3/account/${encodeURIComponent(userId)}/follows/team`, team),
+
+  toggleFollowPlayer: (userId: string, player: SavedFollowedPlayer) =>
+    postJson<UserFollowsState>(
+      `/api/v3/account/${encodeURIComponent(userId)}/follows/player`,
+      player,
+    ),
+};
