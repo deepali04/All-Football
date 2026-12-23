@@ -2,6 +2,9 @@ import type { DataMode } from '../config/env.js';
 import type { ICacheAdapter } from '../infrastructure/cache.js';
 import type { TypedPubSub } from '../infrastructure/pubsub.js';
 import type { IUserRepository } from '../infrastructure/userRepository.js';
+import type { ProviderCoordinator } from '../providers/providerCoordinator.js';
+import type { LiveMatchSimulator } from '../simulator/matchSimulator.js';
+import type { IMatchEventStream } from '../streaming/eventStream.js';
 import type {
   League,
   LeaderboardEntry,
@@ -41,9 +44,10 @@ export interface SearchResults {
 export class FootballService {
   private readonly matches = new Map<string, LiveMatch>();
   private dataMode: DataMode;
-  private simulatorPaused = false;
-  private simulatorSpeed = 1;
   private readonly startedAtMs = Date.now();
+  private simulator: LiveMatchSimulator | null = null;
+  private providers: ProviderCoordinator | null = null;
+  private eventStream: IMatchEventStream | null = null;
 
   constructor(
     private readonly cache: ICacheAdapter,
@@ -55,6 +59,20 @@ export class FootballService {
     for (const match of createInitialMatches()) {
       this.matches.set(match.id, match);
     }
+  }
+
+  attachStreamingRuntime(
+    eventStream: IMatchEventStream,
+    simulator: LiveMatchSimulator,
+    providers: ProviderCoordinator,
+  ): void {
+    this.eventStream = eventStream;
+    this.simulator = simulator;
+    this.providers = providers;
+  }
+
+  getDataMode(): DataMode {
+    return this.dataMode;
   }
 
   getUptimeSeconds(): number {
@@ -69,12 +87,23 @@ export class FootballService {
     return LEAGUES.find((l) => l.id === id) ?? null;
   }
 
+  getAllStoredMatches(): LiveMatch[] {
+    return Array.from(this.matches.values());
+  }
+
   getMatches(filter?: {
     leagueId?: number | null;
     status?: MatchStatus | null;
     search?: string | null;
   }): LiveMatch[] {
     let list = Array.from(this.matches.values());
+
+    if (this.dataMode === 'simulator') {
+      list = list.filter((m) => m.source === 'SIMULATOR');
+    } else if (this.dataMode === 'live-api') {
+      const externalOnly = list.filter((m) => m.source !== 'SIMULATOR');
+      list = externalOnly;
+    }
 
     if (filter?.leagueId) {
       list = list.filter((m) => m.leagueId === filter.leagueId);
@@ -118,11 +147,12 @@ export class FootballService {
   }
 
   async getStandings(leagueId: number): Promise<StandingRow[]> {
-    const cacheKey = `standings:${leagueId}`;
+    const cacheKey = `standings:${this.dataMode}:${leagueId}`;
     const cached = await this.cache.get<StandingRow[]>(cacheKey);
     if (cached) return cached;
 
-    const rows = buildStandingsForLeague(leagueId);
+    const externalRows = await this.providers?.fetchExternalStandings(leagueId);
+    const rows = externalRows && externalRows.length > 0 ? externalRows : buildStandingsForLeague(leagueId);
     await this.cache.set(cacheKey, rows, 300);
     return rows;
   }
@@ -156,7 +186,7 @@ export class FootballService {
   }
 
   getTeamFixtures(teamId: number): LiveMatch[] {
-    return Array.from(this.matches.values()).filter(
+    return this.getMatches().filter(
       (m) => m.homeTeam.id === teamId || m.awayTeam.id === teamId,
     );
   }
@@ -193,46 +223,57 @@ export class FootballService {
 
   setDataMode(mode: DataMode): StreamMetrics {
     this.dataMode = mode;
+    if (mode !== 'simulator') {
+      void this.providers?.syncExternalMatches();
+    }
     const metrics = this.getStreamMetrics();
     this.pubsub.publish('METRICS_UPDATED', metrics);
     return metrics;
   }
 
   setSimulatorConfig(paused?: boolean | null, speedMultiplier?: number | null): StreamMetrics {
-    if (typeof paused === 'boolean') {
-      this.simulatorPaused = paused;
-    }
-    if (typeof speedMultiplier === 'number' && Number.isFinite(speedMultiplier)) {
-      this.simulatorSpeed = Math.max(0.5, Math.min(8, speedMultiplier));
-    }
+    this.simulator?.setConfig(paused, speedMultiplier);
     const metrics = this.getStreamMetrics();
     this.pubsub.publish('METRICS_UPDATED', metrics);
     return metrics;
   }
 
+  async triggerDemoGoal(matchId?: string | null): Promise<LiveMatch | null> {
+    if (!this.simulator) return null;
+    return this.simulator.triggerGoal(matchId ?? undefined);
+  }
+
+  async syncExternalProviders(): Promise<number> {
+    if (!this.providers) return 0;
+    const list = await this.providers.syncExternalMatches();
+    return list.length;
+  }
+
   getStreamMetrics(): StreamMetrics {
-    const all = Array.from(this.matches.values());
-    const liveCount = all.filter((m) => m.status === 'LIVE' || m.status === 'HT').length;
-    return {
-      transport: 'IN_MEMORY',
-      dataMode: this.dataMode,
-      activeProviders: ['CATALOG_SEED'],
-      activeMatches: all.length,
-      liveMatches: liveCount,
+    const visible = this.getMatches();
+    const liveCount = visible.filter((m) => m.status === 'LIVE' || m.status === 'HT').length;
+    const streamStats = this.eventStream?.getStats() ?? {
+      transport: 'IN_MEMORY' as const,
       eventsPublished: 0,
       eventsConsumed: 0,
       eventsPerSec: 0,
-      simulatorPaused: this.simulatorPaused,
-      simulatorSpeed: this.simulatorSpeed,
+      latency: { p50Ms: 0, p95Ms: 0, avgMs: 0, maxMs: 0, sampleCount: 0 },
+    };
+
+    return {
+      transport: streamStats.transport,
+      dataMode: this.dataMode,
+      activeProviders: this.providers?.getActiveProviderNames() ?? ['CATALOG_SEED'],
+      activeMatches: visible.length,
+      liveMatches: liveCount,
+      eventsPublished: streamStats.eventsPublished,
+      eventsConsumed: streamStats.eventsConsumed,
+      eventsPerSec: streamStats.eventsPerSec,
+      simulatorPaused: this.simulator?.isPaused() ?? false,
+      simulatorSpeed: this.simulator?.getSpeed() ?? 1,
       cacheBackend: this.cache.backend,
       persistenceBackend: this.users.backend,
-      latency: {
-        p50Ms: 0,
-        p95Ms: 0,
-        avgMs: 0,
-        maxMs: 0,
-        sampleCount: 0,
-      },
+      latency: streamStats.latency,
       serverTimeMs: Date.now(),
     };
   }
