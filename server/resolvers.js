@@ -11,12 +11,14 @@ const client = redis.createClient();
   await client.connect();
 })();
 
-const API_KEY = '3df39a1cbamsh63f95b9f20d493ep18c3d2jsnaa9a8f6d3181';
-const API_HOST = 'api-football-v1.p.rapidapi.com';
+require('dotenv').config();
+
+const API_KEY = process.env.RAPIDAPI_KEY || '';
+const API_HOST = process.env.RAPIDAPI_HOST || 'api-football-v1.p.rapidapi.com';
 const config = {
-  headers:{
-    'X-RapidAPI-Host' : API_HOST,
-    'X-RapidAPI-Key' : API_KEY
+  headers: {
+    'X-RapidAPI-Host': API_HOST,
+    'X-RapidAPI-Key': API_KEY
   }
 };
 
