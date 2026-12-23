@@ -8,11 +8,13 @@ interface MatchCardProps {
   matchId: string;
 }
 
+const EMPTY_IDS: number[] = [];
+
 export const MatchCard = memo(function MatchCard({ matchId }: MatchCardProps) {
   const dispatch = useAppDispatch();
   const match = useAppSelector((s) => s.matches.entities[matchId]);
   const flash = useAppSelector((s) => s.matches.flashMarkers[matchId]);
-  const followedTeamIds = useAppSelector((s) => s.user.profile?.followedTeamIds ?? []);
+  const followedTeamIds = useAppSelector((s) => s.user.profile?.followedTeamIds ?? EMPTY_IDS);
 
   if (!match) return null;
 

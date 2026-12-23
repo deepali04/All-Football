@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { MatchDetailDrawer } from './components/MatchDetailDrawer';
 import { useRealtimeBridge } from './hooks/useRealtimeBridge';
@@ -36,7 +36,7 @@ function AppRoutes() {
         <Route path="/explorer" element={<ExplorerPage />} />
         <Route path="/predictions" element={<PredictionsPage />} />
         <Route path="/following" element={<FollowingPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<LiveMatchesPage loading={loading} />} />
       </Routes>
       <MatchDetailDrawer />
     </Layout>
@@ -45,9 +45,9 @@ function AppRoutes() {
 
 export function App() {
   return (
-    <BrowserRouter>
+    <HashRouter>
       <AppRoutes />
-    </BrowserRouter>
+    </HashRouter>
   );
 }
 

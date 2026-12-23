@@ -158,6 +158,7 @@ export interface StandingRow {
   teamName: string;
   teamCode: string;
   primaryColor: string;
+  crestUrl?: string;
   played: number;
   won: number;
   drawn: number;

@@ -102,7 +102,11 @@ export async function createAppServer(overrides?: AppServerOptions): Promise<App
         async serverWillStart() {
           return {
             async drainServer() {
-              await wsCleanup.dispose();
+              try {
+                await wsCleanup.dispose();
+              } catch {
+                // Already closed during explicit stop()
+              }
             },
           };
         },
@@ -241,6 +245,13 @@ export async function createAppServer(overrides?: AppServerOptions): Promise<App
     };
   };
 
+  let wsDisposed = false;
+  const disposeWsOnce = async () => {
+    if (wsDisposed) return;
+    wsDisposed = true;
+    await wsCleanup.dispose();
+  };
+
   const stop = async () => {
     simulator.stop();
     providers.stopPolling();
@@ -250,9 +261,9 @@ export async function createAppServer(overrides?: AppServerOptions): Promise<App
     }
     unsubscribeStream();
     await eventStream.close();
+    await disposeWsOnce();
     await apolloServer.stop();
-    await wsCleanup.dispose();
-    if (isListening) {
+    if (isListening && httpServer.listening) {
       await new Promise<void>((resolve) => httpServer.close(() => resolve()));
       isListening = false;
     }

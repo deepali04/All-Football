@@ -207,6 +207,7 @@ export const typeDefs = `#graphql
     teamName: String!
     teamCode: String!
     primaryColor: String!
+    crestUrl: String
     played: Int!
     won: Int!
     drawn: Int!

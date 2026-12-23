@@ -1,5 +1,5 @@
 import { useQuery, useSubscription } from '@apollo/client';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { advancePreviewMatch, createPreviewBootstrap } from '../data/previewFallback';
 import { subscribeWsConnectionState } from '../graphql/client';
 import {
@@ -38,12 +38,21 @@ export function useRealtimeBridge(): { loading: boolean; error: string | null; r
   const activeUserId = useAppSelector((s) => s.user.activeUserId);
   const wsStatus = useAppSelector((s) => s.telemetry.wsStatus);
   const previewFallbackActive = useAppSelector((s) => s.telemetry.previewFallbackActive);
+  const hydrated = useAppSelector((s) => s.matches.hydrated);
   const entities = useAppSelector((s) => s.matches.entities);
   const serverMetrics = useAppSelector((s) => s.telemetry.serverMetrics);
   const entitiesRef = useRef(entities);
   const metricsRef = useRef(serverMetrics);
   entitiesRef.current = entities;
   metricsRef.current = serverMetrics;
+
+  const activatePreviewFallback = useCallback(() => {
+    const seed = createPreviewBootstrap();
+    dispatch(setPreviewFallbackActive(true));
+    dispatch(hydrateMatchesAndLeagues({ leagues: seed.leagues, matches: seed.matches }));
+    dispatch(setServerMetrics(seed.metrics));
+    dispatch(setUserProfile(seed.profile));
+  }, [dispatch]);
 
   const { data, loading, error, refetch } = useQuery<BootstrapResponse>(GET_BOOTSTRAP_DATA, {
     variables: { userId: activeUserId },
@@ -74,22 +83,52 @@ export function useRealtimeBridge(): { loading: boolean; error: string | null; r
     dispatch(setPredictions(data.predictions));
   }, [data, dispatch]);
 
-  // Activate sandbox preview engine automatically if embedded preview blocks direct fetch()
+  // If GraphQL POST fails (e.g. sandboxed preview or proxy restriction), try GET /api/* first, then activate in-browser preview engine
   useEffect(() => {
-    if (!error || previewFallbackActive) return;
-    const msg = error.message.toLowerCase();
-    if (
-      msg.includes('sandbox preview') ||
-      msg.includes('direct network access') ||
-      msg.includes('failed to fetch')
-    ) {
-      const seed = createPreviewBootstrap();
-      dispatch(setPreviewFallbackActive(true));
-      dispatch(hydrateMatchesAndLeagues({ leagues: seed.leagues, matches: seed.matches }));
-      dispatch(setServerMetrics(seed.metrics));
-      dispatch(setUserProfile(seed.profile));
-    }
-  }, [error, previewFallbackActive, dispatch]);
+    if (!error || hydrated || previewFallbackActive) return;
+    let cancelled = false;
+
+    const tryRestOrFallback = async () => {
+      try {
+        const [leaguesRes, matchesRes, metricsRes] = await Promise.all([
+          fetch('/api/leagues'),
+          fetch('/api/matches'),
+          fetch('/api/metrics'),
+        ]);
+        if (!leaguesRes.ok || !matchesRes.ok || !metricsRes.ok) {
+          throw new Error('REST endpoints unavailable');
+        }
+        const [leaguesJson, matchesJson, metricsJson] = (await Promise.all([
+          leaguesRes.json(),
+          matchesRes.json(),
+          metricsRes.json(),
+        ])) as [{ leagues: League[] }, { matches: LiveMatch[] }, StreamMetrics];
+
+        if (cancelled) return;
+        dispatch(hydrateMatchesAndLeagues({ leagues: leaguesJson.leagues, matches: matchesJson.matches }));
+        dispatch(setServerMetrics(metricsJson));
+        dispatch(setUserProfile(createPreviewBootstrap().profile));
+      } catch {
+        if (!cancelled) {
+          activatePreviewFallback();
+        }
+      }
+    };
+
+    void tryRestOrFallback();
+    return () => {
+      cancelled = true;
+    };
+  }, [error, hydrated, previewFallbackActive, dispatch, activatePreviewFallback]);
+
+  // Safety net: if initial load hangs > 3s without hydrating (e.g. blocked preview frame), hydrate preview engine immediately
+  useEffect(() => {
+    if (hydrated || previewFallbackActive) return;
+    const timer = window.setTimeout(() => {
+      activatePreviewFallback();
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [hydrated, previewFallbackActive, activatePreviewFallback]);
 
   // Run lightweight client-side tick loop ONLY when sandbox preview fallback is active
   useEffect(() => {
@@ -164,7 +203,7 @@ export function useRealtimeBridge(): { loading: boolean; error: string | null; r
 
   return {
     loading: previewFallbackActive ? false : loading,
-    error: previewFallbackActive ? null : (error?.message ?? null),
+    error: previewFallbackActive || hydrated ? null : (error?.message ?? null),
     refetch: () => {
       void refetch();
     },

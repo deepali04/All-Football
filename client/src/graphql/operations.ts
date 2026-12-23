@@ -164,6 +164,7 @@ export const GET_LEAGUE_ANALYTICS = gql`
       teamName
       teamCode
       primaryColor
+      crestUrl
       played
       won
       drawn

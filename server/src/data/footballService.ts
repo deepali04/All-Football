@@ -139,9 +139,16 @@ export class FootballService {
       emittedAtMs: latestEvent?.emittedAtMs ?? match.updatedAtMs,
       brokerLatencyMs,
     };
-    this.pubsub.publish('MATCH_UPDATED', envelope);
-    if (latestEvent) {
-      this.pubsub.publish('MATCH_EVENT', latestEvent);
+    const isVisibleInCurrentMode =
+      this.dataMode === 'hybrid' ||
+      (this.dataMode === 'simulator' && match.source === 'SIMULATOR') ||
+      (this.dataMode === 'live-api' && match.source !== 'SIMULATOR');
+
+    if (isVisibleInCurrentMode) {
+      this.pubsub.publish('MATCH_UPDATED', envelope);
+      if (latestEvent) {
+        this.pubsub.publish('MATCH_EVENT', latestEvent);
+      }
     }
     return envelope;
   }

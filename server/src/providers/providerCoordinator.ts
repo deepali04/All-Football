@@ -106,6 +106,11 @@ export class ProviderCoordinator {
       const rows = await this.footballData.fetchStandings(leagueId);
       if (rows && rows.length > 0) return rows;
     }
+
+    if (this.espn.isEnabled()) {
+      const espnRows = await this.espn.fetchStandings(leagueId);
+      if (espnRows && espnRows.length > 0) return espnRows;
+    }
     return null;
   }
 }

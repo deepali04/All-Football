@@ -23,20 +23,21 @@ export function StandingsPage() {
   const { activeUserId, profile } = useAppSelector((s) => s.user);
   const [leaderTab, setLeaderTab] = useState<'goals' | 'assists'>('goals');
 
-  const { data, loading } = useQuery<LeagueAnalyticsResponse>(GET_LEAGUE_ANALYTICS, {
+  const { data, loading, error } = useQuery<LeagueAnalyticsResponse>(GET_LEAGUE_ANALYTICS, {
     variables: { leagueId: selectedLeagueId },
     skip: previewFallback,
   });
 
   const [toggleFollowTeam] = useMutation<{ toggleFollowTeam: UserProfile }>(TOGGLE_FOLLOW_TEAM);
 
-  const standings = previewFallback
+  const useFallbackData = previewFallback || Boolean(error);
+  const standings = useFallbackData
     ? getPreviewStandings(selectedLeagueId)
     : (data?.standings ?? []);
-  const topScorers = previewFallback
+  const topScorers = useFallbackData
     ? getPreviewLeaderboard(selectedLeagueId, 'goals')
     : (data?.topScorers ?? []);
-  const topAssists = previewFallback
+  const topAssists = useFallbackData
     ? getPreviewLeaderboard(selectedLeagueId, 'assists')
     : (data?.topAssists ?? []);
 
@@ -143,6 +144,7 @@ export function StandingsPage() {
                               code: row.teamCode,
                               name: row.teamName,
                               primaryColor: row.primaryColor,
+                              crestUrl: row.crestUrl,
                             }}
                             size={22}
                           />

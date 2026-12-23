@@ -1,19 +1,22 @@
-import { useMutation } from '@apollo/client';
+import { useApolloClient, useMutation } from '@apollo/client';
 import { FastForward, Pause, Play, Zap } from 'lucide-react';
 import {
+  GET_BOOTSTRAP_DATA,
   SET_DATA_MODE,
   SET_SIMULATOR_CONFIG,
   TRIGGER_DEMO_GOAL,
 } from '../graphql/operations';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { matchPatchReceived } from '../store/slices/matchesSlice';
+import { hydrateMatchesAndLeagues, matchPatchReceived } from '../store/slices/matchesSlice';
 import { setServerMetrics } from '../store/slices/telemetrySlice';
-import type { StreamMetrics } from '../types/football';
+import type { League, LiveMatch, StreamMetrics } from '../types/football';
 
 export function TelemetryStrip() {
   const dispatch = useAppDispatch();
+  const apolloClient = useApolloClient();
   const telemetry = useAppSelector((s) => s.telemetry);
   const entities = useAppSelector((s) => s.matches.entities);
+  const activeUserId = useAppSelector((s) => s.user.activeUserId);
   const [setDataModeMutation] = useMutation<{ setDataMode: StreamMetrics }>(SET_DATA_MODE);
   const [setSimConfigMutation] = useMutation<{ setSimulatorConfig: StreamMetrics }>(
     SET_SIMULATOR_CONFIG,
@@ -43,6 +46,20 @@ export function TelemetryStrip() {
     const res = await setDataModeMutation({ variables: { mode } });
     if (res.data?.setDataMode) {
       dispatch(setServerMetrics(res.data.setDataMode));
+      const refreshed = await apolloClient.query<{ leagues: League[]; liveMatches: LiveMatch[]; streamMetrics: StreamMetrics }>({
+        query: GET_BOOTSTRAP_DATA,
+        variables: { userId: activeUserId },
+        fetchPolicy: 'network-only',
+      });
+      if (refreshed.data) {
+        dispatch(
+          hydrateMatchesAndLeagues({
+            leagues: refreshed.data.leagues,
+            matches: refreshed.data.liveMatches,
+          }),
+        );
+        dispatch(setServerMetrics(refreshed.data.streamMetrics));
+      }
     }
   };
 
