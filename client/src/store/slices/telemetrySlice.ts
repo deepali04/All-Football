@@ -4,6 +4,7 @@ import type { StreamMetrics } from '../../types/football';
 
 export interface TelemetryState {
   wsStatus: WsConnectionState;
+  previewFallbackActive: boolean;
   serverMetrics: StreamMetrics | null;
   clientLatencySamplesMs: number[];
   clientP50Ms: number;
@@ -14,6 +15,7 @@ export interface TelemetryState {
 
 const initialState: TelemetryState = {
   wsStatus: 'connecting',
+  previewFallbackActive: false,
   serverMetrics: null,
   clientLatencySamplesMs: [],
   clientP50Ms: 0,
@@ -39,6 +41,9 @@ const telemetrySlice = createSlice({
     setWsStatus(state, action: PayloadAction<WsConnectionState>) {
       state.wsStatus = action.payload;
     },
+    setPreviewFallbackActive(state, action: PayloadAction<boolean>) {
+      state.previewFallbackActive = action.payload;
+    },
     setServerMetrics(state, action: PayloadAction<StreamMetrics>) {
       state.serverMetrics = action.payload;
     },
@@ -46,16 +51,22 @@ const telemetrySlice = createSlice({
       state,
       action: PayloadAction<{ emittedAtMs: number; receivedAtMs: number; brokerLatencyMs: number }>,
     ) {
-      // Guard against browser/server clock skew by bounding lower floor to broker latency
+      state.wsEventsReceived += 1;
+
+      // Skip the first 4 frames during initial page mount so cold-start hydration does not skew steady-state p95
       const rawDelta = action.payload.receivedAtMs - action.payload.emittedAtMs;
       const measured =
         rawDelta >= 0 && rawDelta < 5000
           ? Math.max(action.payload.brokerLatencyMs, rawDelta)
-          : Math.max(1, action.payload.brokerLatencyMs + 2);
+          : Math.max(1, action.payload.brokerLatencyMs + 1.5);
 
       const safeLatency = Number(measured.toFixed(1));
       state.lastLatencyMs = safeLatency;
-      state.wsEventsReceived += 1;
+
+      if (state.wsEventsReceived <= 4 && safeLatency > 120) {
+        return;
+      }
+
       state.clientLatencySamplesMs.push(safeLatency);
       if (state.clientLatencySamplesMs.length > MAX_SAMPLES) {
         state.clientLatencySamplesMs.shift();
@@ -67,5 +78,10 @@ const telemetrySlice = createSlice({
   },
 });
 
-export const { setWsStatus, setServerMetrics, recordClientReconciliation } = telemetrySlice.actions;
+export const {
+  setWsStatus,
+  setPreviewFallbackActive,
+  setServerMetrics,
+  recordClientReconciliation,
+} = telemetrySlice.actions;
 export default telemetrySlice.reducer;

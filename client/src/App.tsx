@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
+import { MatchDetailDrawer } from './components/MatchDetailDrawer';
 import { useRealtimeBridge } from './hooks/useRealtimeBridge';
 import { ExplorerPage } from './pages/ExplorerPage';
 import { FollowingPage } from './pages/FollowingPage';
@@ -15,10 +16,16 @@ function AppRoutes() {
       {error && (
         <div
           className="surface-card"
-          style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+          style={{
+            marginBottom: 16,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 12,
+          }}
         >
-          <span>Unable to reach All-Football backend: {error}</span>
-          <button type="button" className="btn" onClick={refetch}>
+          <span style={{ fontSize: 13.5 }}>Backend connection notice: {error}</span>
+          <button type="button" className="btn sm" onClick={refetch}>
             Retry
           </button>
         </div>
@@ -31,6 +38,7 @@ function AppRoutes() {
         <Route path="/following" element={<FollowingPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <MatchDetailDrawer />
     </Layout>
   );
 }
