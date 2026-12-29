@@ -138,8 +138,12 @@ export async function createAppServer(overrides?: AppServerOptions): Promise<App
   );
   app.use(express.json());
 
-  // Live developer status & streaming telemetry console on / for side-by-side preview
-  app.get('/', (_req, res) => {
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const clientDistDir = path.resolve(__dirname, '../../client/dist');
+  const hasClientDist = fs.existsSync(path.join(clientDistDir, 'index.html'));
+
+  // Live developer status & streaming telemetry console (at /backend in production, or / in dev-API mode)
+  app.get(hasClientDist ? '/backend' : '/', (_req, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send(`<!doctype html>
 <html lang="en">
@@ -240,12 +244,10 @@ export async function createAppServer(overrides?: AppServerOptions): Promise<App
   );
 
   // In production / Cloud Run, serve the built Vite client from the same origin
-  const __dirname = path.dirname(fileURLToPath(import.meta.url));
-  const clientDistDir = path.resolve(__dirname, '../../client/dist');
-  if (fs.existsSync(path.join(clientDistDir, 'index.html'))) {
+  if (hasClientDist) {
     app.use(express.static(clientDistDir));
     app.get('*', (req, res, next) => {
-      if (req.path.startsWith('/api') || req.path.startsWith('/graphql')) {
+      if (req.path.startsWith('/api') || req.path.startsWith('/graphql') || req.path === '/backend') {
         next();
         return;
       }
