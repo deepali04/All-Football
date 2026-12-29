@@ -5,6 +5,7 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { openAuthModal, signOut } from '../../store/slices/accountSlice';
 import { toggleTheme } from '../../store/slices/uiSlice';
 import { v3Api } from '../api';
+import { signOutFirebase } from '../firebase';
 import type { RealSearchResponse } from '../types';
 import { LeagueLogo, PlayerAvatar, TeamCrest } from './Logos';
 
@@ -239,7 +240,10 @@ export function TopBar() {
               <button
                 type="button"
                 className="fm-circle-btn"
-                onClick={() => dispatch(signOut())}
+                onClick={() => {
+                  void signOutFirebase();
+                  dispatch(signOut());
+                }}
                 title="Sign out"
                 aria-label="Sign out"
               >

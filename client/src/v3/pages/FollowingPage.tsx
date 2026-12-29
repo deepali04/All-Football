@@ -2,8 +2,12 @@ import { LogIn, LogOut, Star, Trash2, User } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { openAuthModal, setFollows, signOut } from '../../store/slices/accountSlice';
-import { v3Api } from '../api';
+import { openAuthModal, signOut } from '../../store/slices/accountSlice';
+import {
+  signOutFirebase,
+  togglePlayerInFirestore,
+  toggleTeamInFirestore,
+} from '../firebase';
 import type { SavedFollowedPlayer, SavedFollowedTeam } from '../types';
 import { PlayerAvatar, TeamCrest } from '../components/Logos';
 
@@ -59,8 +63,7 @@ export function FollowingPageV3() {
     }
     setBusyId(team.teamId);
     try {
-      const updated = await v3Api.toggleFollowTeam(user.id, team);
-      dispatch(setFollows(updated));
+      await toggleTeamInFirestore(user.id, team);
     } finally {
       setBusyId(null);
     }
@@ -70,8 +73,7 @@ export function FollowingPageV3() {
     if (!user) return;
     setBusyId(player.playerId);
     try {
-      const updated = await v3Api.toggleFollowPlayer(user.id, player);
-      dispatch(setFollows(updated));
+      await togglePlayerInFirestore(user.id, player);
     } finally {
       setBusyId(null);
     }
@@ -116,7 +118,10 @@ export function FollowingPageV3() {
             <button
               type="button"
               className="fm-pill"
-              onClick={() => dispatch(signOut())}
+              onClick={() => {
+                void signOutFirebase();
+                dispatch(signOut());
+              }}
             >
               <LogOut size={14} />
               <span>Sign out</span>

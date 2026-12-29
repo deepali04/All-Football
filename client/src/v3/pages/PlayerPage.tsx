@@ -2,8 +2,9 @@ import { ArrowLeft, Star } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { openAuthModal, setFollows } from '../../store/slices/accountSlice';
+import { openAuthModal } from '../../store/slices/accountSlice';
 import { v3Api } from '../api';
+import { togglePlayerInFirestore } from '../firebase';
 import { PlayerAvatar, TeamCrest } from '../components/Logos';
 import { MatchRow } from '../components/MatchRow';
 import type { RealPlayerDetailResponse } from '../types';
@@ -85,7 +86,7 @@ export function PlayerPage() {
     }
     setBusyFollow(true);
     try {
-      const updated = await v3Api.toggleFollowPlayer(user.id, {
+      await togglePlayerInFirestore(user.id, {
         leagueSlug: slug,
         teamId: data.club.id,
         playerId: data.player.id,
@@ -94,7 +95,6 @@ export function PlayerPage() {
         teamLogo: data.club.logo,
         position: data.player.position,
       });
-      dispatch(setFollows(updated));
     } finally {
       setBusyFollow(false);
     }

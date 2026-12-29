@@ -1,0 +1,17 @@
+.git/
+.github/
+.env*
+client/node_modules/
+client/src/
+client/.vite/
+docs/
+scripts/
+server/src/
+server/tests/
+coverage/
+node_modules/.cache/
+.cache/
+.turbo/
+*.map
+*.d.ts
+*.tsbuildinfo
