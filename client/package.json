@@ -18,7 +18,7 @@
     "firebase": "^13.5.1",
     "graphql": "^16.10.0",
     "graphql-ws": "^5.16.0",
-    "lucide-react": "^0.475.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-redux": "^9.2.0",
