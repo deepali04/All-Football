@@ -61,6 +61,20 @@ export function createV3Router(
     res.json(detail);
   });
 
+  router.get('/leagues/:slug/teams/:teamId/players/:playerId', async (req, res) => {
+    const detail = await espn.getPlayerDetail(
+      req.params.slug,
+      req.params.teamId,
+      req.params.playerId,
+      photos,
+    );
+    if (!detail) {
+      res.status(404).json({ error: `Player ${req.params.playerId} not found` });
+      return;
+    }
+    res.json(detail);
+  });
+
   router.get('/matches/:slug/:eventId', async (req, res) => {
     const detail = await espn.getMatchDetail(req.params.slug, req.params.eventId);
     if (!detail) {

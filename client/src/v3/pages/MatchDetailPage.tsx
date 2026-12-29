@@ -9,11 +9,15 @@ import { LeagueLogo, TeamCrest } from '../components/Logos';
 type MatchTab = 'events' | 'stats' | 'lineups' | 'commentary';
 
 function LineupColumn({
+  leagueSlug,
+  teamId,
   teamName,
   teamLogo,
   formation,
   players,
 }: {
+  leagueSlug: string;
+  teamId: string;
   teamName: string;
   teamLogo: string;
   formation: string;
@@ -70,7 +74,12 @@ function LineupColumn({
             <span className="mono" style={{ width: 24, color: 'var(--fm-text-muted)', fontWeight: 700 }}>
               {p.jersey || '—'}
             </span>
-            <span style={{ fontWeight: 600 }}>{p.name}</span>
+            <Link
+              to={`/player/${leagueSlug}/${teamId}/${p.id}`}
+              style={{ fontWeight: 600, color: 'var(--fm-text)', textDecoration: 'none' }}
+            >
+              {p.name}
+            </Link>
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: 'var(--fm-text-muted)' }}>
             {p.subbedOut && (
@@ -103,7 +112,12 @@ function LineupColumn({
                 <span className="mono" style={{ width: 24, color: 'var(--fm-text-muted)' }}>
                   {p.jersey || '—'}
                 </span>
-                <span>{p.name}</span>
+                <Link
+                  to={`/player/${leagueSlug}/${teamId}/${p.id}`}
+                  style={{ color: 'var(--fm-text-secondary)', textDecoration: 'none' }}
+                >
+                  {p.name}
+                </Link>
               </span>
               <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5 }}>
                 {p.subbedIn && (
@@ -571,12 +585,16 @@ export function MatchDetailPage() {
               }}
             >
               <LineupColumn
+                leagueSlug={match.leagueSlug}
+                teamId={match.home.id}
                 teamName={match.home.name}
                 teamLogo={match.home.logo}
                 formation={data.homeFormation}
                 players={data.homeLineup}
               />
               <LineupColumn
+                leagueSlug={match.leagueSlug}
+                teamId={match.away.id}
                 teamName={match.away.name}
                 teamLogo={match.away.logo}
                 formation={data.awayFormation}
