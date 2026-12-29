@@ -1,11 +1,12 @@
+import { onAuthStateChanged } from 'firebase/auth';
 import { useEffect } from 'react';
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import { MatchDetailDrawer } from './components/MatchDetailDrawer';
 import { useRealtimeBridge } from './hooks/useRealtimeBridge';
 import { LiveMatchesPage } from './pages/LiveMatchesPage';
-import { useAppDispatch, useAppSelector } from './store/hooks';
-import { setFollows } from './store/slices/accountSlice';
-import { v3Api } from './v3/api';
+import { useAppDispatch } from './store/hooks';
+import { setFollows, setSignedIn, signOut } from './store/slices/accountSlice';
+import { auth, subscribeToUserFollows } from './v3/firebase';
 import { AuthModal } from './v3/components/AuthModal';
 import { TopBar } from './v3/components/TopBar';
 import { FollowingPageV3 } from './v3/pages/FollowingPage';
@@ -53,16 +54,38 @@ function StreamLabRoute() {
 
 function AppShell() {
   const dispatch = useAppDispatch();
-  const user = useAppSelector((s) => s.account.user);
 
-  // Sync persisted follows from backend when a signed-in user returns
+  // Keep Redux auth state and Firestore follows synced with Firebase Auth
   useEffect(() => {
-    if (!user) return;
-    v3Api
-      .getFollows(user.id)
-      .then((follows) => dispatch(setFollows(follows)))
-      .catch(() => {});
-  }, [user, dispatch]);
+    let unsubFollows: (() => void) | null = null;
+    const unsubAuth = onAuthStateChanged(auth, (fbUser) => {
+      unsubFollows?.();
+      unsubFollows = null;
+      if (!fbUser) {
+        dispatch(signOut());
+        return;
+      }
+      dispatch(
+        setSignedIn({
+          user: {
+            id: fbUser.uid,
+            username: fbUser.displayName || fbUser.email?.split('@')[0] || 'GoalMate Fan',
+            email: fbUser.email || '',
+            provider: 'google',
+          },
+          follows: { teams: [], players: [] },
+        }),
+      );
+      unsubFollows = subscribeToUserFollows(fbUser.uid, (follows) => {
+        dispatch(setFollows(follows));
+      });
+    });
+
+    return () => {
+      unsubFollows?.();
+      unsubAuth();
+    };
+  }, [dispatch]);
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>

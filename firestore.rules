@@ -1,0 +1,86 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection followed_teams (ID: "{uid}_{leagueSlug}_{teamId}") -> fields: ownerId (string, immutable, <= 128), leagueSlug (string, <= 40), teamId (string, <= 40), teamName (string, <= 120), teamLogo (string, <= 512), createdAt (string, immutable, <= 64)
+// - Collection followed_players (ID: "{uid}_{playerId}") -> fields: ownerId (string, immutable, <= 128), leagueSlug (string, <= 40), teamId (string, <= 40), playerId (string, <= 40), playerName (string, <= 120), teamName (string, <= 120), teamLogo (string, <= 512), position (string, <= 40), createdAt (string, immutable, <= 64)
+//
+// Access Matrix:
+// - followed_teams -> get, list, delete: owner only (resource.data.ownerId == request.auth.uid); create: authenticated owner (request.resource.data.ownerId == request.auth.uid && isValidFollowedTeam); update: owner only with immutable ownerId and createdAt
+// - followed_players -> get, list, delete: owner only (resource.data.ownerId == request.auth.uid); create: authenticated owner (request.resource.data.ownerId == request.auth.uid && isValidFollowedPlayer); update: owner only with immutable ownerId and createdAt
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    function isOptionalUrlOrEmpty(val, maxLen) {
+      return val is string && val.size() <= maxLen && (val == '' || val.matches('^https://.*') || val.matches('^http://.*'));
+    }
+
+    function isValidFollowedTeam(data) {
+      return hasRequiredFields(['ownerId', 'leagueSlug', 'teamId', 'teamName', 'teamLogo', 'createdAt'])
+        && hasOnlyAllowedFields(['ownerId', 'leagueSlug', 'teamId', 'teamName', 'teamLogo', 'createdAt'])
+        && isNonEmptyString(data.ownerId, 128)
+        && isNonEmptyString(data.leagueSlug, 40)
+        && isNonEmptyString(data.teamId, 40)
+        && isNonEmptyString(data.teamName, 120)
+        && isOptionalUrlOrEmpty(data.teamLogo, 512)
+        && isNonEmptyString(data.createdAt, 64);
+    }
+
+    function isValidFollowedPlayer(data) {
+      return hasRequiredFields(['ownerId', 'leagueSlug', 'teamId', 'playerId', 'playerName', 'teamName', 'teamLogo', 'position', 'createdAt'])
+        && hasOnlyAllowedFields(['ownerId', 'leagueSlug', 'teamId', 'playerId', 'playerName', 'teamName', 'teamLogo', 'position', 'createdAt'])
+        && isNonEmptyString(data.ownerId, 128)
+        && isNonEmptyString(data.leagueSlug, 40)
+        && isNonEmptyString(data.teamId, 40)
+        && isNonEmptyString(data.playerId, 40)
+        && isNonEmptyString(data.playerName, 120)
+        && isNonEmptyString(data.teamName, 120)
+        && isOptionalUrlOrEmpty(data.teamLogo, 512)
+        && data.position is string && data.position.size() <= 40
+        && isNonEmptyString(data.createdAt, 64);
+    }
+
+    match /followed_teams/{followId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidFollowedTeam(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidFollowedTeam(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /followed_players/{followId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidFollowedPlayer(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidFollowedPlayer(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+  }
+}

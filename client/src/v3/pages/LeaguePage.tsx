@@ -2,8 +2,9 @@ import { ExternalLink, Search, Star } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { openAuthModal, setFollows } from '../../store/slices/accountSlice';
+import { openAuthModal } from '../../store/slices/accountSlice';
 import { v3Api } from '../api';
+import { toggleTeamInFirestore } from '../firebase';
 import { formatRelativeTime, formatSeasonLabel, fromInputDate, toInputDate } from '../dateUtils';
 import type {
   GlobalLeague,
@@ -190,13 +191,12 @@ export function LeaguePage() {
     }
     setBusyFollowId(club.id);
     try {
-      const updated = await v3Api.toggleFollowTeam(user.id, {
+      await toggleTeamInFirestore(user.id, {
         leagueSlug: slug,
         teamId: club.id,
         teamName: club.name,
         teamLogo: club.logo,
       });
-      dispatch(setFollows(updated));
     } finally {
       setBusyFollowId(null);
     }

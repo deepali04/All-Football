@@ -2,8 +2,9 @@ import { ArrowLeft, MapPin, Search, Star, Trophy } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { openAuthModal, setFollows } from '../../store/slices/accountSlice';
+import { openAuthModal } from '../../store/slices/accountSlice';
 import { v3Api } from '../api';
+import { togglePlayerInFirestore, toggleTeamInFirestore } from '../firebase';
 import type { RealRosterPlayer, RealTeamDetailResponse } from '../types';
 import { PlayerAvatar, TeamCrest } from '../components/Logos';
 import { MatchRow } from '../components/MatchRow';
@@ -84,13 +85,12 @@ export function TeamPage() {
     }
     setBusyKey('club');
     try {
-      const updated = await v3Api.toggleFollowTeam(user.id, {
+      await toggleTeamInFirestore(user.id, {
         leagueSlug: slug,
         teamId: detail.club.id,
         teamName: detail.club.name,
         teamLogo: detail.club.logo,
       });
-      dispatch(setFollows(updated));
     } finally {
       setBusyKey(null);
     }
@@ -104,7 +104,7 @@ export function TeamPage() {
     }
     setBusyKey(player.id);
     try {
-      const updated = await v3Api.toggleFollowPlayer(user.id, {
+      await togglePlayerInFirestore(user.id, {
         leagueSlug: slug,
         teamId: detail.club.id,
         playerId: player.id,
@@ -113,7 +113,6 @@ export function TeamPage() {
         teamLogo: detail.club.logo,
         position: player.position,
       });
-      dispatch(setFollows(updated));
     } finally {
       setBusyKey(null);
     }

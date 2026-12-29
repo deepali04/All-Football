@@ -1,0 +1,105 @@
+{
+  "entities": {
+    "FollowedTeam": {
+      "title": "FollowedTeam",
+      "description": "A football club followed by a signed-in GoalMate user",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner",
+          "maxLength": 128
+        },
+        "leagueSlug": {
+          "type": "string",
+          "description": "ESPN league slug (e.g. usa.1, eng.1)",
+          "maxLength": 40
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Club ID",
+          "maxLength": 40
+        },
+        "teamName": {
+          "type": "string",
+          "description": "Club display name",
+          "maxLength": 120
+        },
+        "teamLogo": {
+          "type": "string",
+          "description": "Official club crest URL",
+          "maxLength": 512
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp when followed",
+          "maxLength": 64
+        }
+      },
+      "required": ["ownerId", "leagueSlug", "teamId", "teamName", "teamLogo", "createdAt"]
+    },
+    "FollowedPlayer": {
+      "title": "FollowedPlayer",
+      "description": "A football player followed by a signed-in GoalMate user",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner",
+          "maxLength": 128
+        },
+        "leagueSlug": {
+          "type": "string",
+          "description": "ESPN league slug",
+          "maxLength": 40
+        },
+        "teamId": {
+          "type": "string",
+          "description": "Club ID",
+          "maxLength": 40
+        },
+        "playerId": {
+          "type": "string",
+          "description": "Player ID",
+          "maxLength": 40
+        },
+        "playerName": {
+          "type": "string",
+          "description": "Player full name",
+          "maxLength": 120
+        },
+        "teamName": {
+          "type": "string",
+          "description": "Club name",
+          "maxLength": 120
+        },
+        "teamLogo": {
+          "type": "string",
+          "description": "Club crest URL",
+          "maxLength": 512
+        },
+        "position": {
+          "type": "string",
+          "description": "Player position",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp when followed",
+          "maxLength": 64
+        }
+      },
+      "required": ["ownerId", "leagueSlug", "teamId", "playerId", "playerName", "teamName", "teamLogo", "position", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/followed_teams/{followId}": {
+      "schema": "FollowedTeam",
+      "description": "Clubs followed by signed-in users"
+    },
+    "/followed_players/{followId}": {
+      "schema": "FollowedPlayer",
+      "description": "Players followed by signed-in users"
+    }
+  }
+}

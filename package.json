@@ -4,6 +4,7 @@
   "private": true,
   "description": "All-Football — Real-Time European Soccer Analytics Platform (Apollo Server 4, graphql-ws, Apache Kafka/Redpanda, Vite, React 19, TypeScript, Redux Toolkit).",
   "scripts": {
+    "start": "node server/dist/index.js",
     "install:all": "npm --prefix server install && npm --prefix client install",
     "dev:server": "npm --prefix server run dev",
     "dev:client": "npm --prefix client run dev",
