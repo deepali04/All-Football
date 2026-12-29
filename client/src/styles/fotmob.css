@@ -423,14 +423,20 @@ body {
 
 .fm-match-row {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) 74px minmax(0, 1fr) 28px;
+  grid-template-columns: 92px minmax(0, 1fr) 74px minmax(0, 1fr) 28px;
   align-items: center;
   gap: 10px;
   padding: 13px 16px;
   text-decoration: none;
   color: var(--fm-text);
   border-bottom: 1px solid var(--fm-border-subtle);
+  border-left: 3px solid transparent;
   transition: background 120ms ease;
+}
+
+.fm-match-row.is-live {
+  border-left-color: var(--fm-live);
+  background: rgba(34, 197, 94, 0.05);
 }
 
 .fm-match-row:last-child {
@@ -445,12 +451,14 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 30px;
+  gap: 5px;
+  min-width: 32px;
   height: 22px;
-  padding: 0 7px;
+  padding: 0 8px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
+  white-space: nowrap;
   background: var(--fm-card-elevated);
   color: var(--fm-text-secondary);
 }
@@ -458,6 +466,20 @@ body {
 .fm-status-chip.live {
   background: var(--fm-live);
   color: #ffffff;
+  letter-spacing: 0.03em;
+}
+
+.fm-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #ffffff;
+  animation: fm-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes fm-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
 }
 
 .fm-team-cell {
