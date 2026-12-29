@@ -1,4 +1,4 @@
-# All-Football — Global Live Scores, Standings, MLS & Squads
+# GoalMate — Global Live Scores, Standings, MLS & Squads
 
 [![CI](https://github.com/deepali04/All-Football/actions/workflows/ci.yml/badge.svg)](https://github.com/deepali04/All-Football/actions/workflows/ci.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)
@@ -16,16 +16,16 @@ It needs **no paid API keys**. All data comes from the public **ESPN Soccer API*
 ## Interface Showcase
 
 ### Home Match Center — Dark Mode (Leagues · Matches by League · Live News · Mini Table)
-![All-Football Home Match Center](docs/screenshots/v3-home-dark.png)
+![GoalMate Home Match Center](docs/screenshots/v3-home-dark.png)
 
 ### MLS — Eastern & Western Conference Tables with Season Picker
-![All-Football MLS Conferences](docs/screenshots/v3-mls-conferences.png)
+![GoalMate MLS Conferences](docs/screenshots/v3-mls-conferences.png)
 
 ### Club Page — Inter Miami CF Current Squad by Position
-![All-Football Inter Miami CF Squad](docs/screenshots/v3-inter-miami-squad.png)
+![GoalMate Inter Miami CF Squad](docs/screenshots/v3-inter-miami-squad.png)
 
 ### Match Page — Real Events Timeline, Stats, Lineups & Commentary
-![All-Football Match Detail](docs/screenshots/v3-match-detail.png)
+![GoalMate Match Detail](docs/screenshots/v3-match-detail.png)
 
 > Screenshots are reproducible with `scripts/capture-screenshots.sh` (headless Chrome against the running dev server).
 
@@ -116,7 +116,7 @@ Requires **Node.js 22+** and **npm 10+**. Redis, MongoDB, and Kafka automaticall
 
 ```bash
 git clone https://github.com/deepali04/All-Football.git
-cd All-Football
+cd GoalMate
 
 # Install server & client dependencies
 npm run install:all
