@@ -229,6 +229,43 @@ export interface UserFollowsState {
   players: SavedFollowedPlayer[];
 }
 
+export interface KnockoutTieTeam {
+  id: string;
+  name: string;
+  shortName: string;
+  abbreviation: string;
+  logo: string;
+  score?: string;
+  aggregateScore?: number;
+  winner: boolean;
+}
+
+export interface KnockoutTie {
+  id: string;
+  roundLabel: string;
+  teamA: KnockoutTieTeam;
+  teamB: KnockoutTieTeam;
+  legs: RealMatchSummaryCard[];
+  statusText: string;
+  primaryEventId: string;
+}
+
+export interface KnockoutRound {
+  label: string;
+  detail: string;
+  value: string;
+  ties: KnockoutTie[];
+}
+
+export interface RealKnockoutBracketResponse {
+  leagueSlug: string;
+  leagueName: string;
+  season: number;
+  seasonDisplay: string;
+  availableSeasons: number[];
+  rounds: KnockoutRound[];
+}
+
 export interface RealPlayerStatsSummary {
   appearances: number;
   goals: number;

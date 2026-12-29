@@ -2,7 +2,10 @@ import axios from 'axios';
 import type { ICacheAdapter } from '../infrastructure/cache.js';
 import { GLOBAL_LEAGUE_MAP, GLOBAL_LEAGUES, type GlobalLeagueConfig } from './leagues.js';
 import type {
+  KnockoutRound,
+  KnockoutTie,
   RealClubSummary,
+  RealKnockoutBracketResponse,
   RealLeagueMatchesGroup,
   RealLeagueStandingsResponse,
   RealLineupEntry,
@@ -758,6 +761,266 @@ export class EspnGlobalService {
       teams: teams.slice(0, 16),
       players: players.slice(0, 20),
     };
+  }
+
+  /**
+   * Fetch structured Knockout Bracket rounds (Round of 32/16, Quarterfinals, Semifinals, Final)
+   * using ESPN's competition calendar + scoreboard dates, pairing 2-legged ties with aggregate scores.
+   */
+  async getKnockoutBracket(
+    leagueSlug: string,
+    requestedSeason?: number,
+  ): Promise<RealKnockoutBracketResponse | null> {
+    const league = GLOBAL_LEAGUE_MAP.get(leagueSlug);
+    if (!league) return null;
+
+    const season = requestedSeason ?? league.availableSeasons[0] ?? 2025;
+    const cacheKey = `v3:knockout:${league.slug}:${season}`;
+    const cached = await this.cache.get<RealKnockoutBracketResponse>(cacheKey);
+    if (cached) return cached;
+
+    // Pick a representative probe date inside the requested season so ESPN returns that season's calendar
+    const probeDate =
+      league.slug === 'fifa.world'
+        ? `${season}0719`
+        : league.slug === 'usa.1' || league.slug === 'bra.1'
+          ? `${season}1120`
+          : `${season + 1}0520`;
+
+    let calendarEntries: Array<{
+      label?: string;
+      detail?: string;
+      value?: string;
+      startDate?: string;
+      endDate?: string;
+    }> = [];
+    let seasonDisplay = String(season);
+
+    try {
+      const calRes = await axios.get(`${ESPN_SITE_BASE}/${league.slug}/scoreboard?dates=${probeDate}`, {
+        timeout: 4500,
+        headers: HTTP_HEADERS,
+      });
+      const leagueMeta = calRes.data?.leagues?.[0];
+      seasonDisplay = String(leagueMeta?.season?.displayName ?? season);
+      calendarEntries = leagueMeta?.calendar?.[0]?.entries ?? [];
+    } catch {
+      return null;
+    }
+
+    const knockoutEntries = calendarEntries.filter((e) => {
+      const lbl = (e.label ?? '').toLowerCase();
+      return (
+        lbl.includes('playoff') ||
+        lbl.includes('round of') ||
+        lbl.includes('rd of') ||
+        lbl.includes('quarterfinal') ||
+        lbl.includes('semifinal') ||
+        lbl.includes('3rd-place') ||
+        lbl.includes('final')
+      );
+    });
+
+    const parseYmdRangeFromEntry = (entry: {
+      detail?: string;
+      startDate?: string;
+      endDate?: string;
+    }): string[] => {
+      const dates: string[] = [];
+      const startIso = entry.startDate ? new Date(entry.startDate) : null;
+      const endIso = entry.endDate ? new Date(entry.endDate) : null;
+      const baseYear =
+        endIso && !Number.isNaN(endIso.getTime())
+          ? endIso.getUTCFullYear()
+          : startIso && !Number.isNaN(startIso.getTime())
+            ? startIso.getUTCFullYear()
+            : season + 1;
+
+      const MONTHS: Record<string, number> = {
+        jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+        jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+      };
+
+      // Fast path: parse ESPN's "Apr 8-16" or "Apr 29-May 7" or "May 31"
+      const detail = (entry.detail ?? '').trim();
+      const rangeMatch = detail.match(
+        /^([A-Za-z]{3})\s+(\d{1,2})(?:\s*-\s*(?:([A-Za-z]{3})\s+)?(\d{1,2}))?$/,
+      );
+      if (rangeMatch) {
+        const m1 = MONTHS[rangeMatch[1].toLowerCase()];
+        const d1 = Number(rangeMatch[2]);
+        const m2 = rangeMatch[3] ? MONTHS[rangeMatch[3].toLowerCase()] : m1;
+        const d2 = rangeMatch[4] ? Number(rangeMatch[4]) : d1;
+        if (m1 !== undefined && m2 !== undefined) {
+          const y1 = m1 > 7 && baseYear > season ? season : baseYear;
+          const y2 = m2 < m1 ? y1 + 1 : y1;
+          const cur = new Date(Date.UTC(y1, m1, d1));
+          const stop = new Date(Date.UTC(y2, m2, d2));
+          for (let i = 0; i < 20 && cur <= stop; i += 1) {
+            const y = cur.getUTCFullYear();
+            const m = String(cur.getUTCMonth() + 1).padStart(2, '0');
+            const d = String(cur.getUTCDate()).padStart(2, '0');
+            dates.push(`${y}${m}${d}`);
+            cur.setUTCDate(cur.getUTCDate() + 1);
+          }
+          return dates;
+        }
+      }
+
+      if (startIso && endIso && !Number.isNaN(startIso.getTime()) && !Number.isNaN(endIso.getTime())) {
+        const cur = new Date(startIso.getTime());
+        for (let i = 0; i < 18 && cur <= endIso; i += 1) {
+          const y = cur.getUTCFullYear();
+          const m = String(cur.getUTCMonth() + 1).padStart(2, '0');
+          const d = String(cur.getUTCDate()).padStart(2, '0');
+          dates.push(`${y}${m}${d}`);
+          cur.setUTCDate(cur.getUTCDate() + 1);
+        }
+      }
+      return dates;
+    };
+
+    // Keep up to the final 5 knockout rounds so latency stays crisp
+    const targetEntries = knockoutEntries.slice(-5);
+    const rounds: KnockoutRound[] = [];
+
+    for (const entry of targetEntries) {
+      const ymds = parseYmdRangeFromEntry(entry);
+      const dayMatches = await Promise.allSettled(
+        ymds.map((ymd) =>
+          axios.get(`${ESPN_SITE_BASE}/${league.slug}/scoreboard?dates=${ymd}`, {
+            timeout: 4000,
+            headers: HTTP_HEADERS,
+          }),
+        ),
+      );
+
+      const seenEvents = new Set<string>();
+      const roundMatches: RealMatchSummaryCard[] = [];
+      for (const res of dayMatches) {
+        if (res.status !== 'fulfilled') continue;
+        const events: any[] = res.value.data?.events ?? [];
+        for (const ev of events) {
+          const card = this.mapScoreboardEvent(ev, league);
+          if (card && !seenEvents.has(card.id)) {
+            seenEvents.add(card.id);
+            roundMatches.push(card);
+          }
+        }
+      }
+
+      roundMatches.sort((a, b) => a.dateIso.localeCompare(b.dateIso));
+
+      // Pair 2-legged ties by unordered team ID pair
+      const tieMap = new Map<string, RealMatchSummaryCard[]>();
+      for (const m of roundMatches) {
+        const pairKey = [m.home.id, m.away.id].sort().join(':');
+        const list = tieMap.get(pairKey) ?? [];
+        list.push(m);
+        tieMap.set(pairKey, list);
+      }
+
+      const ties: KnockoutTie[] = [];
+      for (const [pairKey, legs] of tieMap.entries()) {
+        const first = legs[0];
+        const teamA = first.home;
+        const teamB = first.away;
+
+        let aggA = 0;
+        let aggB = 0;
+        let anyPlayed = false;
+        for (const leg of legs) {
+          if (leg.state === 'pre') continue;
+          anyPlayed = true;
+          if (leg.home.id === teamA.id) {
+            aggA += Number(leg.home.score ?? 0);
+            aggB += Number(leg.away.score ?? 0);
+          } else {
+            aggA += Number(leg.away.score ?? 0);
+            aggB += Number(leg.home.score ?? 0);
+          }
+        }
+
+        const lastLeg = legs[legs.length - 1];
+        let winnerA = false;
+        let winnerB = false;
+        if (legs.length === 1) {
+          winnerA = Boolean(first.home.winner);
+          winnerB = Boolean(first.away.winner);
+        } else if (lastLeg.state === 'post') {
+          if (aggA !== aggB) {
+            winnerA = aggA > aggB;
+            winnerB = aggB > aggA;
+          } else {
+            // Tie settled on penalties in the return leg
+            const lastWinnerId = lastLeg.home.winner
+              ? lastLeg.home.id
+              : lastLeg.away.winner
+                ? lastLeg.away.id
+                : '';
+            winnerA = lastWinnerId === teamA.id;
+            winnerB = lastWinnerId === teamB.id;
+          }
+        }
+
+        const statusText =
+          legs.length > 1
+            ? anyPlayed
+              ? `Agg ${aggA}-${aggB}`
+              : '2 Legs'
+            : first.state === 'pre'
+              ? first.statusDetail
+              : first.statusDetail || 'FT';
+
+        ties.push({
+          id: `${entry.value ?? entry.label}-${pairKey}`,
+          roundLabel: String(entry.label ?? 'Knockout'),
+          teamA: {
+            id: teamA.id,
+            name: teamA.name,
+            shortName: teamA.shortName,
+            abbreviation: teamA.abbreviation,
+            logo: teamA.logo,
+            score: anyPlayed ? String(aggA) : undefined,
+            aggregateScore: anyPlayed ? aggA : undefined,
+            winner: winnerA,
+          },
+          teamB: {
+            id: teamB.id,
+            name: teamB.name,
+            shortName: teamB.shortName,
+            abbreviation: teamB.abbreviation,
+            logo: teamB.logo,
+            score: anyPlayed ? String(aggB) : undefined,
+            aggregateScore: anyPlayed ? aggB : undefined,
+            winner: winnerB,
+          },
+          legs,
+          statusText,
+          primaryEventId: lastLeg.id,
+        });
+      }
+
+      if (ties.length > 0) {
+        rounds.push({
+          label: String(entry.label ?? 'Knockout'),
+          detail: String(entry.detail ?? ''),
+          value: String(entry.value ?? entry.label ?? ''),
+          ties,
+        });
+      }
+    }
+
+    const result: RealKnockoutBracketResponse = {
+      leagueSlug: league.slug,
+      leagueName: league.name,
+      season,
+      seasonDisplay,
+      availableSeasons: league.availableSeasons,
+      rounds,
+    };
+    await this.cache.set(cacheKey, result, rounds.length > 0 ? 1800 : 120);
+    return result;
   }
 
   /**

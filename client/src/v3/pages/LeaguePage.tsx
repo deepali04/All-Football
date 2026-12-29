@@ -8,15 +8,18 @@ import { formatRelativeTime, formatSeasonLabel, fromInputDate, toInputDate } fro
 import type {
   GlobalLeague,
   RealClubSummary,
+  RealKnockoutBracketResponse,
   RealLeagueStandingsResponse,
   RealMatchSummaryCard,
   RealNewsArticle,
 } from '../types';
+import { KnockoutBracket } from '../components/KnockoutBracket';
 import { LeagueSidebar } from '../components/LeagueSidebar';
 import { LeagueLogo, TeamCrest } from '../components/Logos';
 import { MatchRow } from '../components/MatchRow';
 
-type LeagueTab = 'table' | 'matches' | 'teams' | 'news';
+type LeagueTab = 'table' | 'knockout' | 'matches' | 'teams' | 'news';
+const KNOCKOUT_SLUGS = new Set(['uefa.champions', 'uefa.europa', 'fifa.world', 'eng.fa', 'usa.1']);
 
 export function LeaguePage() {
   const { slug = 'eng.1' } = useParams<{ slug: string }>();
@@ -31,6 +34,9 @@ export function LeaguePage() {
   const [standings, setStandings] = useState<RealLeagueStandingsResponse | null>(null);
   const [standingsLoading, setStandingsLoading] = useState(true);
 
+  const [knockout, setKnockout] = useState<RealKnockoutBracketResponse | null>(null);
+  const [knockoutLoading, setKnockoutLoading] = useState(false);
+
   const [teams, setTeams] = useState<RealClubSummary[]>([]);
   const [teamsLoading, setTeamsLoading] = useState(false);
   const [teamFilter, setTeamFilter] = useState('');
@@ -43,6 +49,7 @@ export function LeaguePage() {
   const [newsLoading, setNewsLoading] = useState(false);
 
   const [busyFollowId, setBusyFollowId] = useState<string | null>(null);
+  const supportsKnockout = KNOCKOUT_SLUGS.has(slug);
 
   const activeLeague = useMemo(
     () => leagues.find((l) => l.slug === slug),
@@ -131,6 +138,26 @@ export function LeaguePage() {
       cancelled = true;
     };
   }, [slug, tab, fixtureDate]);
+
+  useEffect(() => {
+    if (tab !== 'knockout' || !supportsKnockout) return;
+    let cancelled = false;
+    setKnockoutLoading(true);
+    v3Api
+      .getKnockoutBracket(slug, selectedSeason)
+      .then((res) => {
+        if (!cancelled) setKnockout(res);
+      })
+      .catch(() => {
+        if (!cancelled) setKnockout(null);
+      })
+      .finally(() => {
+        if (!cancelled) setKnockoutLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, tab, selectedSeason, supportsKnockout]);
 
   useEffect(() => {
     if (tab !== 'news') return;
@@ -270,6 +297,15 @@ export function LeaguePage() {
               >
                 Table
               </button>
+              {supportsKnockout && (
+                <button
+                  type="button"
+                  className={`fm-tab ${tab === 'knockout' ? 'active' : ''}`}
+                  onClick={() => setTab('knockout')}
+                >
+                  Knockout Bracket
+                </button>
+              )}
               <button
                 type="button"
                 className={`fm-tab ${tab === 'matches' ? 'active' : ''}`}
@@ -293,6 +329,23 @@ export function LeaguePage() {
               </button>
             </div>
           </div>
+
+          {/* KNOCKOUT BRACKET TAB */}
+          {tab === 'knockout' && (
+            <div>
+              {knockoutLoading ? (
+                <div className="fm-card fm-card-pad" style={{ color: 'var(--fm-text-muted)', fontSize: 13.5 }}>
+                  Loading {leagueName} knockout bracket...
+                </div>
+              ) : (
+                <KnockoutBracket
+                  leagueSlug={slug}
+                  seasonDisplay={knockout?.seasonDisplay ?? formatSeasonLabel(selectedSeason ?? availableSeasons[0], slug)}
+                  rounds={knockout?.rounds ?? []}
+                />
+              )}
+            </div>
+          )}
 
           {/* TABLE TAB */}
           {tab === 'table' && (
