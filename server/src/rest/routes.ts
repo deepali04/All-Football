@@ -10,7 +10,7 @@ export function createRestRouter(football: FootballService): Router {
     const metrics = football.getStreamMetrics();
     res.json({
       status: 'ok',
-      service: 'all-football-server',
+      service: 'goalmate-server',
       version: '2.0.0',
       uptimeSeconds: football.getUptimeSeconds(),
       dataMode: metrics.dataMode,

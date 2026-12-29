@@ -4,7 +4,7 @@ import type { ICacheAdapter } from '../infrastructure/cache.js';
 const WIKI_SUMMARY_BASE = 'https://en.wikipedia.org/api/rest_v1/page/summary';
 const WIKI_HEADERS = {
   // Wikimedia asks API clients to send a descriptive User-Agent with contact info.
-  'User-Agent': 'All-Football/3.0 (https://github.com/deepali04/All-Football)',
+  'User-Agent': 'GoalMate/3.0 (https://github.com/deepali04/All-Football)',
   Accept: 'application/json',
 };
 

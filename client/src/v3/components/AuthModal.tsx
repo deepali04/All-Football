@@ -54,12 +54,12 @@ export function AuthModal() {
       }}
       role="dialog"
       aria-modal="true"
-      aria-label="Sign in to All-Football"
+      aria-label="Sign in to GoalMate"
     >
       <div className="fm-modal">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
           <h2 style={{ margin: 0, fontSize: 19, fontWeight: 700 }}>
-            {mode === 'login' ? 'Sign in to All-Football' : 'Create your account'}
+            {mode === 'login' ? 'Sign in to GoalMate' : 'Create your account'}
           </h2>
           <button
             type="button"

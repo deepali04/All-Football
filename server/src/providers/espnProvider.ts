@@ -99,7 +99,7 @@ export class EspnPublicProvider implements IFootballDataProvider {
           const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${league.espnSlug}/scoreboard`;
           const res = await axios.get<EspnScoreboardResponse>(url, {
             timeout: 3500,
-            headers: { 'User-Agent': 'All-Football-v2/2.0' },
+            headers: { 'User-Agent': 'GoalMate-v2/2.0' },
           });
           const events = res.data?.events ?? [];
           return events
@@ -232,7 +232,7 @@ export class EspnPublicProvider implements IFootballDataProvider {
       const url = `https://site.api.espn.com/apis/v2/sports/soccer/${league.espnSlug}/standings`;
       const res = await axios.get<EspnStandingsResponse>(url, {
         timeout: 4000,
-        headers: { 'User-Agent': 'All-Football-v2/2.0' },
+        headers: { 'User-Agent': 'GoalMate-v2/2.0' },
       });
       this.breaker.recordSuccess();
 

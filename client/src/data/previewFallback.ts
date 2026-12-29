@@ -214,7 +214,7 @@ export function createPreviewBootstrap(): {
     profile: {
       id: 'demo-analyst',
       username: 'analyst_demo',
-      email: 'demo@all-football.dev',
+      email: 'demo@goalmate.dev',
       coins: 120,
       isPro: false,
       followedTeamIds: [42, 541, 157],

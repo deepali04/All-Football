@@ -15,7 +15,7 @@ import {
   toYmd,
 } from '../v3/dateUtils';
 
-describe('All-Football v3 Client State & Date Utilities', () => {
+describe('GoalMate v3 Client State & Date Utilities', () => {
   it('defaults UI theme to FotMob dark mode', () => {
     const state = uiReducer(undefined, { type: '@@INIT' });
     expect(state.theme).toBe('dark');

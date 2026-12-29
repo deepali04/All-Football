@@ -200,7 +200,7 @@ export async function createMatchEventStream(
 
   try {
     const kafka = new Kafka({
-      clientId: 'all-football-server',
+      clientId: 'goalmate-server',
       brokers,
       connectionTimeout: 2500,
       requestTimeout: 3000,
@@ -209,7 +209,7 @@ export async function createMatchEventStream(
     });
 
     const producer = kafka.producer();
-    const consumer = kafka.consumer({ groupId: `all-football-consumer-${Date.now()}` });
+    const consumer = kafka.consumer({ groupId: `goalmate-consumer-${Date.now()}` });
 
     await producer.connect();
     await consumer.connect();

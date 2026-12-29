@@ -1,0 +1,94 @@
+{
+  "hash": "50ce424c",
+  "configHash": "d2b36ed7",
+  "lockfileHash": "3dcc30a6",
+  "browserHash": "ef56cd6c",
+  "optimized": {
+    "react/jsx-dev-runtime": {
+      "src": "../../node_modules/react/jsx-dev-runtime.js",
+      "file": "react_jsx-dev-runtime.js",
+      "fileHash": "027ade06",
+      "needsInterop": true
+    },
+    "@apollo/client": {
+      "src": "../../node_modules/@apollo/client/index.js",
+      "file": "@apollo_client.js",
+      "fileHash": "aa343052",
+      "needsInterop": false
+    },
+    "react": {
+      "src": "../../node_modules/react/index.js",
+      "file": "react.js",
+      "fileHash": "79341394",
+      "needsInterop": true
+    },
+    "react-dom/client": {
+      "src": "../../node_modules/react-dom/client.js",
+      "file": "react-dom_client.js",
+      "fileHash": "203aa590",
+      "needsInterop": true
+    },
+    "react-redux": {
+      "src": "../../node_modules/react-redux/dist/react-redux.mjs",
+      "file": "react-redux.js",
+      "fileHash": "291574f0",
+      "needsInterop": false
+    },
+    "react-router-dom": {
+      "src": "../../node_modules/react-router-dom/dist/index.mjs",
+      "file": "react-router-dom.js",
+      "fileHash": "d19b006c",
+      "needsInterop": false
+    },
+    "@apollo/client/link/subscriptions": {
+      "src": "../../node_modules/@apollo/client/link/subscriptions/index.js",
+      "file": "@apollo_client_link_subscriptions.js",
+      "fileHash": "d64171e3",
+      "needsInterop": false
+    },
+    "@apollo/client/utilities": {
+      "src": "../../node_modules/@apollo/client/utilities/index.js",
+      "file": "@apollo_client_utilities.js",
+      "fileHash": "a64059f0",
+      "needsInterop": false
+    },
+    "graphql-ws": {
+      "src": "../../node_modules/graphql-ws/lib/index.mjs",
+      "file": "graphql-ws.js",
+      "fileHash": "f699b203",
+      "needsInterop": false
+    },
+    "@reduxjs/toolkit": {
+      "src": "../../node_modules/@reduxjs/toolkit/dist/redux-toolkit.modern.mjs",
+      "file": "@reduxjs_toolkit.js",
+      "fileHash": "dc5705ac",
+      "needsInterop": false
+    },
+    "lucide-react": {
+      "src": "../../node_modules/lucide-react/dist/esm/lucide-react.js",
+      "file": "lucide-react.js",
+      "fileHash": "f35f705c",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "chunk-4YFKHVIQ": {
+      "file": "chunk-4YFKHVIQ.js"
+    },
+    "chunk-TLWDJGXO": {
+      "file": "chunk-TLWDJGXO.js"
+    },
+    "chunk-WNZD3PIT": {
+      "file": "chunk-WNZD3PIT.js"
+    },
+    "chunk-KJV3565C": {
+      "file": "chunk-KJV3565C.js"
+    },
+    "chunk-N4MQNCTD": {
+      "file": "chunk-N4MQNCTD.js"
+    },
+    "chunk-DC5AMYBS": {
+      "file": "chunk-DC5AMYBS.js"
+    }
+  }
+}

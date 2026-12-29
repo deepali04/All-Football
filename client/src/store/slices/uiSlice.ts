@@ -2,7 +2,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 export type ThemeMode = 'light' | 'dark';
 
-const THEME_STORAGE_KEY = 'all-football-v3-theme';
+const THEME_STORAGE_KEY = 'goalmate-v3-theme';
 
 function detectInitialTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'dark';
