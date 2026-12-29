@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createAppServer, type AppServerInstance } from '../src/app.js';
 
-describe('All-Football v2 Server Integration (REST + Apollo GraphQL)', () => {
+describe('GoalMate v2 Server Integration (REST + Apollo GraphQL)', () => {
   let instance: AppServerInstance;
   let baseUrl: string;
 

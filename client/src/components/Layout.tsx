@@ -41,7 +41,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="top-header-inner">
           <NavLink to="/" className="brand">
             <span className="brand-mark">AF</span>
-            <span>All-Football</span>
+            <span>GoalMate</span>
           </NavLink>
 
           <nav className="nav-links" aria-label="Primary Navigation">

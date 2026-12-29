@@ -5,7 +5,7 @@ import { AccountFollowsStore } from '../src/v3/accountStore.js';
 import { GLOBAL_LEAGUES, GLOBAL_LEAGUE_MAP } from '../src/v3/leagues.js';
 import { isMatchingFootballer, PlayerPhotoService } from '../src/v3/playerPhotoService.js';
 
-describe('All-Football v3 Global Registry & Account Store', () => {
+describe('GoalMate v3 Global Registry & Account Store', () => {
   it('registers 16 global leagues including MLS with official light & dark logos and multi-year seasons', () => {
     expect(GLOBAL_LEAGUES.length).toBe(16);
 
@@ -54,7 +54,7 @@ describe('All-Football v3 Global Registry & Account Store', () => {
   });
 });
 
-describe('All-Football v3 REST API Integration', () => {
+describe('GoalMate v3 REST API Integration', () => {
   let instance: AppServerInstance;
   let baseUrl: string;
 

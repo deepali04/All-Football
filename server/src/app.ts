@@ -143,7 +143,7 @@ export async function createAppServer(overrides?: AppServerOptions): Promise<App
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>All-Football v2 — Live Streaming Backend Console</title>
+  <title>GoalMate v2 — Live Streaming Backend Console</title>
   <style>
     :root { color-scheme: dark; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; margin: 0; padding: 28px 24px; background: #0e1114; color: #f3f4f6; }
@@ -173,7 +173,7 @@ export async function createAppServer(overrides?: AppServerOptions): Promise<App
   <div class="wrap">
     <header>
       <div>
-        <h1>All-Football v2 — Live Streaming Backend</h1>
+        <h1>GoalMate v2 — Live Streaming Backend</h1>
         <p class="sub">Apollo Server 4 · graphql-ws · Kafka/Redpanda Pipeline · ESPN + football-data.org + 24-Match Simulator</p>
       </div>
       <div class="actions">

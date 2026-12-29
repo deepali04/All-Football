@@ -155,7 +155,7 @@ export function createV3Router(
   router.post('/auth/google', async (req, res) => {
     try {
       const { email, name } = (req.body ?? {}) as { email?: string; name?: string };
-      const normalizedEmail = (email ?? 'google.user@all-football.dev').trim().toLowerCase();
+      const normalizedEmail = (email ?? 'google.user@goalmate.dev').trim().toLowerCase();
       const baseUsername = (name ?? normalizedEmail.split('@')[0])
         .replace(/[^a-zA-Z0-9_]/g, '_')
         .slice(0, 20)

@@ -78,7 +78,7 @@ export function TopBar() {
       <div className="fm-header-inner">
         <div className="fm-header-left">
           <Link to="/" className="fm-brand">
-            <span>ALL-FOOTBALL</span>
+            <span>GOALMATE</span>
           </Link>
 
           <div className="fm-search-box" ref={searchWrapRef}>

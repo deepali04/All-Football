@@ -1,8 +1,8 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { AuthUser, UserFollowsState } from '../../v3/types';
 
-const STORAGE_USER_KEY = 'all-football-auth-user';
-const STORAGE_FOLLOWS_KEY = 'all-football-follows';
+const STORAGE_USER_KEY = 'goalmate-auth-user';
+const STORAGE_FOLLOWS_KEY = 'goalmate-follows';
 
 function loadSavedUser(): AuthUser | null {
   if (typeof window === 'undefined') return null;

@@ -46,7 +46,7 @@ function makeDefaultDemoUser(): StoredUser {
   return {
     id: DEFAULT_DEMO_USER_ID,
     username: 'analyst_demo',
-    email: 'demo@all-football.dev',
+    email: 'demo@goalmate.dev',
     passwordHash: bcrypt.hashSync('demo1234', 6),
     coins: 120,
     isPro: false,

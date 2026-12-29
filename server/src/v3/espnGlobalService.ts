@@ -27,7 +27,7 @@ import type { PlayerPhotoService } from './playerPhotoService.js';
 
 const ESPN_SITE_BASE = 'https://site.api.espn.com/apis/site/v2/sports/soccer';
 const ESPN_V2_BASE = 'https://site.api.espn.com/apis/v2/sports/soccer';
-const HTTP_HEADERS = { 'User-Agent': 'All-Football-v3/3.0' };
+const HTTP_HEADERS = { 'User-Agent': 'GoalMate-v3/3.0' };
 
 function normalizeHex(raw: string | undefined, fallback = '#262626'): string {
   if (!raw) return fallback;
