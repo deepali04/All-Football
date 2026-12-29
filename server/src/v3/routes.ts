@@ -47,6 +47,19 @@ export function createV3Router(
     res.json(data);
   });
 
+  router.get('/leagues/:slug/knockout', async (req, res) => {
+    const seasonRaw = req.query.season ? Number(req.query.season) : undefined;
+    const data = await espn.getKnockoutBracket(
+      req.params.slug,
+      seasonRaw && Number.isFinite(seasonRaw) ? seasonRaw : undefined,
+    );
+    if (!data) {
+      res.status(404).json({ error: `Knockout bracket unavailable for ${req.params.slug}` });
+      return;
+    }
+    res.json(data);
+  });
+
   router.get('/leagues/:slug/teams', async (req, res) => {
     const teams = await espn.getLeagueTeams(req.params.slug);
     res.json({ leagueSlug: req.params.slug, count: teams.length, teams });
