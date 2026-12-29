@@ -99,12 +99,21 @@ export class EspnGlobalService {
     const away = competitors.find((c) => c.homeAway === 'away') ?? competitors[1];
     if (!home?.team || !away?.team) return null;
 
-    const stateRaw = ev?.status?.type?.state;
+    const statusObj = ev?.status ?? comp?.status;
+    const stateRaw = statusObj?.type?.state;
     const state: RealMatchState = stateRaw === 'in' ? 'in' : stateRaw === 'post' ? 'post' : 'pre';
     const shortDetail =
-      ev?.status?.type?.shortDetail ??
-      ev?.status?.type?.detail ??
-      (state === 'post' ? 'FT' : state === 'in' ? `${ev?.status?.displayClock ?? ''}` : '');
+      statusObj?.type?.shortDetail ??
+      statusObj?.type?.detail ??
+      (state === 'post' ? 'FT' : state === 'in' ? `${statusObj?.displayClock ?? ''}` : '');
+
+    const extractScore = (raw: any): string => {
+      if (raw === null || raw === undefined) return '0';
+      if (typeof raw === 'object') {
+        return String(raw.displayValue ?? raw.value ?? '0');
+      }
+      return String(raw);
+    };
 
     return {
       id: String(ev.id),
@@ -116,7 +125,7 @@ export class EspnGlobalService {
       dateIso: ev.date ?? new Date().toISOString(),
       state,
       statusDetail: String(shortDetail),
-      clock: String(ev?.status?.displayClock ?? ''),
+      clock: String(statusObj?.displayClock ?? ''),
       venue: String(comp?.venue?.fullName ?? ''),
       home: {
         id: String(home.team.id ?? ''),
@@ -125,8 +134,8 @@ export class EspnGlobalService {
         abbreviation: String(home.team.abbreviation ?? 'HOM').slice(0, 4).toUpperCase(),
         logo: resolveTeamLogo(home.team),
         color: normalizeHex(home.team.color),
-        score: state === 'pre' ? undefined : String(home.score ?? '0'),
-        winner: Boolean(home.winner),
+        score: state === 'pre' ? undefined : extractScore(home.score),
+        winner: Boolean(home.winner ?? home.score?.winner),
         form: typeof home.form === 'string' ? home.form : undefined,
       },
       away: {
@@ -136,8 +145,8 @@ export class EspnGlobalService {
         abbreviation: String(away.team.abbreviation ?? 'AWY').slice(0, 4).toUpperCase(),
         logo: resolveTeamLogo(away.team),
         color: normalizeHex(away.team.color),
-        score: state === 'pre' ? undefined : String(away.score ?? '0'),
-        winner: Boolean(away.winner),
+        score: state === 'pre' ? undefined : extractScore(away.score),
+        winner: Boolean(away.winner ?? away.score?.winner),
         form: typeof away.form === 'string' ? away.form : undefined,
       },
     };

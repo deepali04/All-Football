@@ -15,25 +15,36 @@ export function MatchRow({
   const isFinal = match.state === 'post';
   const isPre = match.state === 'pre';
 
-  const statusLabel = isLive
-    ? match.clock || 'LIVE'
-    : isFinal
-      ? match.statusDetail === 'FT' || match.statusDetail === 'Full Time'
-        ? 'FT'
-        : match.statusDetail.slice(0, 6) || 'FT'
-      : showDate
-        ? formatShortMatchDate(match.dateIso)
-        : '';
+  const finalBadge =
+    match.statusDetail === 'FT' || match.statusDetail === 'Full Time'
+      ? 'FT'
+      : match.statusDetail.slice(0, 6) || 'FT';
+
+  const liveLabel = match.clock ? `LIVE ${match.clock}` : 'LIVE';
 
   return (
-    <Link to={`/match/${match.leagueSlug}/${match.id}`} className="fm-match-row">
-      <div style={{ display: 'flex', alignItems: 'center' }}>
-        {statusLabel ? (
-          <span
-            className={`fm-status-chip mono ${isLive ? 'live' : ''}`}
-            style={showDate && isPre ? { fontSize: 10, padding: '0 6px' } : undefined}
-          >
-            {statusLabel}
+    <Link
+      to={`/match/${match.leagueSlug}/${match.id}`}
+      className={`fm-match-row ${isLive ? 'is-live' : ''}`}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3 }}>
+        {isLive ? (
+          <span className="fm-status-chip live mono">
+            <span className="fm-live-dot" />
+            <span>{liveLabel}</span>
+          </span>
+        ) : isFinal ? (
+          <>
+            <span className="fm-status-chip mono">{finalBadge}</span>
+            {showDate && (
+              <span className="mono" style={{ fontSize: 10.5, color: 'var(--fm-text-muted)' }}>
+                {formatShortMatchDate(match.dateIso)}
+              </span>
+            )}
+          </>
+        ) : showDate ? (
+          <span className="fm-status-chip mono" style={{ fontSize: 10.5 }}>
+            {formatShortMatchDate(match.dateIso)}
           </span>
         ) : (
           <span style={{ fontSize: 11, color: 'var(--fm-text-muted)' }} className="mono">
@@ -56,7 +67,7 @@ export function MatchRow({
         {isPre ? (
           formatKickoffTime(match.dateIso)
         ) : (
-          <span>
+          <span style={isLive ? { color: 'var(--fm-live)' } : undefined}>
             {match.home.score ?? '0'} - {match.away.score ?? '0'}
           </span>
         )}
