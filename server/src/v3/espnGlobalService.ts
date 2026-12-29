@@ -29,6 +29,16 @@ function normalizeHex(raw: string | undefined, fallback = '#262626'): string {
   return /^[0-9a-fA-F]{6}$/.test(clean) ? `#${clean}` : fallback;
 }
 
+function resolveTeamLogo(teamObj: any, fallbackId?: string): string {
+  const direct =
+    teamObj?.logo ??
+    teamObj?.logos?.find((l: any) => Array.isArray(l?.rel) && l.rel.includes('default'))?.href ??
+    teamObj?.logos?.[0]?.href;
+  if (typeof direct === 'string' && direct.trim()) return direct.trim();
+  const id = String(teamObj?.id ?? fallbackId ?? '').trim();
+  return id ? `https://a.espncdn.com/i/teamlogos/soccer/500/${id}.png` : '';
+}
+
 function toPositionGroup(posRaw: string | undefined): RealRosterPlayer['positionGroup'] {
   const p = (posRaw ?? '').toUpperCase();
   if (p === 'G' || p === 'GK' || p.includes('GOAL')) return 'Goalkeepers';
@@ -107,7 +117,7 @@ export class EspnGlobalService {
         name: String(home.team.displayName ?? home.team.name ?? 'Home'),
         shortName: String(home.team.shortDisplayName ?? home.team.displayName ?? 'Home'),
         abbreviation: String(home.team.abbreviation ?? 'HOM').slice(0, 4).toUpperCase(),
-        logo: String(home.team.logo ?? home.team.logos?.[0]?.href ?? ''),
+        logo: resolveTeamLogo(home.team),
         color: normalizeHex(home.team.color),
         score: state === 'pre' ? undefined : String(home.score ?? '0'),
         winner: Boolean(home.winner),
@@ -118,7 +128,7 @@ export class EspnGlobalService {
         name: String(away.team.displayName ?? away.team.name ?? 'Away'),
         shortName: String(away.team.shortDisplayName ?? away.team.displayName ?? 'Away'),
         abbreviation: String(away.team.abbreviation ?? 'AWY').slice(0, 4).toUpperCase(),
-        logo: String(away.team.logo ?? away.team.logos?.[0]?.href ?? ''),
+        logo: resolveTeamLogo(away.team),
         color: normalizeHex(away.team.color),
         score: state === 'pre' ? undefined : String(away.score ?? '0'),
         winner: Boolean(away.winner),
@@ -266,7 +276,7 @@ export class EspnGlobalService {
           teamName: String(entry.team?.displayName ?? entry.team?.name ?? 'Club'),
           shortName: String(entry.team?.shortDisplayName ?? entry.team?.displayName ?? 'Club'),
           abbreviation: String(entry.team?.abbreviation ?? 'CLB').slice(0, 4).toUpperCase(),
-          logo: String(entry.team?.logos?.[0]?.href ?? ''),
+          logo: resolveTeamLogo(entry.team),
           played: parseStatVal(stats, 'gamesPlayed'),
           won: parseStatVal(stats, 'wins'),
           drawn: parseStatVal(stats, 'ties'),
@@ -333,7 +343,7 @@ export class EspnGlobalService {
           name: String(t.displayName ?? t.name),
           shortName: String(t.shortDisplayName ?? t.displayName ?? t.name),
           abbreviation: String(t.abbreviation ?? 'CLB').slice(0, 4).toUpperCase(),
-          logo: String(t.logos?.[0]?.href ?? ''),
+          logo: resolveTeamLogo(t),
           color: normalizeHex(t.color),
           location: String(t.location ?? ''),
         }))
@@ -376,7 +386,7 @@ export class EspnGlobalService {
         name: String(teamObj.displayName ?? teamObj.name ?? 'Club'),
         shortName: String(teamObj.shortDisplayName ?? teamObj.displayName ?? 'Club'),
         abbreviation: String(teamObj.abbreviation ?? 'CLB').slice(0, 4).toUpperCase(),
-        logo: String(teamObj.logos?.[0]?.href ?? ''),
+        logo: resolveTeamLogo(teamObj, teamId),
         color: normalizeHex(teamObj.color),
         location: String(teamObj.location ?? ''),
       };
@@ -478,7 +488,7 @@ export class EspnGlobalService {
           name: String(home.team.displayName ?? home.team.name ?? 'Home'),
           shortName: String(home.team.shortDisplayName ?? home.team.displayName ?? 'Home'),
           abbreviation: String(home.team.abbreviation ?? 'HOM').slice(0, 4).toUpperCase(),
-          logo: String(home.team.logos?.[0]?.href ?? ''),
+          logo: resolveTeamLogo(home.team),
           color: normalizeHex(home.team.color),
           score: state === 'pre' ? undefined : String(home.score ?? '0'),
           winner: Boolean(home.winner),
@@ -488,7 +498,7 @@ export class EspnGlobalService {
           name: String(away.team.displayName ?? away.team.name ?? 'Away'),
           shortName: String(away.team.shortDisplayName ?? away.team.displayName ?? 'Away'),
           abbreviation: String(away.team.abbreviation ?? 'AWY').slice(0, 4).toUpperCase(),
-          logo: String(away.team.logos?.[0]?.href ?? ''),
+          logo: resolveTeamLogo(away.team),
           color: normalizeHex(away.team.color),
           score: state === 'pre' ? undefined : String(away.score ?? '0'),
           winner: Boolean(away.winner),

@@ -6,11 +6,13 @@ import {
   type SavedFollowedTeam,
 } from './accountStore.js';
 import type { EspnGlobalService } from './espnGlobalService.js';
+import type { PlayerPhotoRequest, PlayerPhotoService } from './playerPhotoService.js';
 
 export function createV3Router(
   espn: EspnGlobalService,
   users: IUserRepository,
   follows: AccountFollowsStore,
+  photos?: PlayerPhotoService,
 ): Router {
   const router = Router();
 
@@ -78,6 +80,21 @@ export function createV3Router(
     const q = typeof req.query.q === 'string' ? req.query.q : '';
     const result = await espn.search(q);
     res.json(result);
+  });
+
+  router.post('/player-photos', async (req, res) => {
+    if (!photos) {
+      res.json({ photos: {} });
+      return;
+    }
+    const raw = (req.body as { players?: PlayerPhotoRequest[] } | undefined)?.players;
+    const list = Array.isArray(raw)
+      ? raw
+          .filter((p) => p && typeof p.id === 'string' && typeof p.name === 'string' && p.name.trim())
+          .slice(0, 60)
+      : [];
+    const resolved = await photos.getPhotos(list);
+    res.json({ photos: resolved });
   });
 
   // Account Auth & Persistent Follows
