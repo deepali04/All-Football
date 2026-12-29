@@ -5,7 +5,7 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { openAuthModal, setFollows, signOut } from '../../store/slices/accountSlice';
 import { v3Api } from '../api';
 import type { SavedFollowedPlayer, SavedFollowedTeam } from '../types';
-import { TeamCrest } from '../components/Logos';
+import { PlayerAvatar, TeamCrest } from '../components/Logos';
 
 const QUICK_CLUBS: SavedFollowedTeam[] = [
   {
@@ -260,7 +260,7 @@ export function FollowingPageV3() {
                     color: 'var(--fm-text)',
                   }}
                 >
-                  <TeamCrest logo={pl.teamLogo} name={pl.teamName} size={28} />
+                  <PlayerAvatar name={pl.playerName} size={32} />
                   <div>
                     <div style={{ fontWeight: 700, fontSize: 14 }}>{pl.playerName}</div>
                     <div style={{ fontSize: 12, color: 'var(--fm-text-secondary)' }}>
