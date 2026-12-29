@@ -82,6 +82,9 @@ export const v3Api = {
   search: (query: string) =>
     getJson<RealSearchResponse>(`/api/v3/search?q=${encodeURIComponent(query)}`),
 
+  getPlayerPhotos: (players: Array<{ id: string; name: string; age?: number | null }>) =>
+    postJson<{ photos: Record<string, string | null> }>('/api/v3/player-photos', { players }),
+
   register: (username: string, email: string, password: string) =>
     postJson<{ user: AuthUser; follows: UserFollowsState }>('/api/v3/auth/register', {
       username,

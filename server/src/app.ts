@@ -20,6 +20,7 @@ import { LiveMatchSimulator } from './simulator/matchSimulator.js';
 import { createMatchEventStream, type IMatchEventStream } from './streaming/eventStream.js';
 import { AccountFollowsStore } from './v3/accountStore.js';
 import { EspnGlobalService } from './v3/espnGlobalService.js';
+import { PlayerPhotoService } from './v3/playerPhotoService.js';
 import { createV3Router } from './v3/routes.js';
 
 export interface AppServerOptions extends Partial<ServerEnv> {
@@ -51,6 +52,7 @@ export async function createAppServer(overrides?: AppServerOptions): Promise<App
   const pubsub = new TypedPubSub<PubSubEvents>();
   const football = new FootballService(cache, users, pubsub, env.dataMode);
   const espnGlobal = new EspnGlobalService(cache);
+  const playerPhotos = new PlayerPhotoService(cache);
   const followsStore = new AccountFollowsStore();
 
   const eventStream = await createMatchEventStream(env.kafkaBrokers, env.kafkaTopic);
@@ -224,7 +226,7 @@ export async function createAppServer(overrides?: AppServerOptions): Promise<App
 </html>`);
   });
 
-  app.use('/api/v3', createV3Router(espnGlobal, users, followsStore));
+  app.use('/api/v3', createV3Router(espnGlobal, users, followsStore, playerPhotos));
   app.use('/api', createRestRouter(football));
 
   app.use(

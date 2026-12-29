@@ -5,7 +5,7 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { openAuthModal, setFollows } from '../../store/slices/accountSlice';
 import { v3Api } from '../api';
 import type { RealRosterPlayer, RealTeamDetailResponse } from '../types';
-import { TeamCrest } from '../components/Logos';
+import { PlayerAvatar, TeamCrest } from '../components/Logos';
 import { MatchRow } from '../components/MatchRow';
 
 const POSITION_ORDER: RealRosterPlayer['positionGroup'][] = [
@@ -23,6 +23,7 @@ export function TeamPage() {
   const followedPlayers = useAppSelector((s) => s.account.follows.players);
 
   const [detail, setDetail] = useState<RealTeamDetailResponse | null>(null);
+  const [photoMap, setPhotoMap] = useState<Record<string, string | null>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,10 +37,23 @@ export function TeamPage() {
     let cancelled = false;
     setLoading(true);
     setError(null);
+    setPhotoMap({});
     v3Api
       .getTeamDetail(slug, teamId)
       .then((res) => {
-        if (!cancelled) setDetail(res);
+        if (cancelled) return;
+        setDetail(res);
+        const missing = res.roster
+          .filter((p) => !p.headshot)
+          .map((p) => ({ id: p.id, name: p.fullName, age: p.age }));
+        if (missing.length > 0) {
+          v3Api
+            .getPlayerPhotos(missing)
+            .then((r) => {
+              if (!cancelled) setPhotoMap(r.photos);
+            })
+            .catch(() => {});
+        }
       })
       .catch((err) => {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Unable to load club details');
@@ -361,7 +375,16 @@ export function TeamPage() {
                             <td className="mono" style={{ fontWeight: 700, color: 'var(--fm-text-secondary)' }}>
                               {p.jersey || '—'}
                             </td>
-                            <td style={{ fontWeight: 600 }}>{p.fullName}</td>
+                            <td style={{ fontWeight: 600 }}>
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                                <PlayerAvatar
+                                  src={p.headshot || photoMap[p.id]}
+                                  name={p.fullName}
+                                  size={30}
+                                />
+                                <span>{p.fullName}</span>
+                              </span>
+                            </td>
                             <td style={{ color: 'var(--fm-text-secondary)' }}>{p.position}</td>
                             <td>
                               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>

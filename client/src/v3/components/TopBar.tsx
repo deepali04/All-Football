@@ -6,7 +6,7 @@ import { openAuthModal, signOut } from '../../store/slices/accountSlice';
 import { toggleTheme } from '../../store/slices/uiSlice';
 import { v3Api } from '../api';
 import type { RealSearchResponse } from '../types';
-import { LeagueLogo, TeamCrest } from './Logos';
+import { LeagueLogo, PlayerAvatar, TeamCrest } from './Logos';
 
 export function TopBar() {
   const dispatch = useAppDispatch();
@@ -181,7 +181,7 @@ export function TopBar() {
                             }}
                           >
                             <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                              <TeamCrest logo={p.teamLogo} name={p.teamName} size={20} />
+                              <PlayerAvatar src={p.headshot} name={p.fullName} size={24} />
                               <span>
                                 <strong style={{ fontWeight: 600 }}>{p.fullName}</strong>{' '}
                                 <span className="mono" style={{ fontSize: 11.5, color: 'var(--fm-text-muted)' }}>
