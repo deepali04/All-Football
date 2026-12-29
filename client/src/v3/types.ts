@@ -228,3 +228,25 @@ export interface UserFollowsState {
   teams: SavedFollowedTeam[];
   players: SavedFollowedPlayer[];
 }
+
+export interface RealPlayerStatsSummary {
+  appearances: number;
+  goals: number;
+  assists: number;
+  yellowCards: number;
+  redCards: number;
+  shots: number;
+  shotsOnTarget: number;
+  accuratePasses: number;
+  passAccuracyPct: number;
+  tackles: number;
+  interceptions: number;
+  saves: number;
+}
+
+export interface RealPlayerDetailResponse {
+  player: RealRosterPlayer;
+  club: RealClubSummary;
+  stats: RealPlayerStatsSummary;
+  recentMatches: RealMatchSummaryCard[];
+}

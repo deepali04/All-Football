@@ -251,7 +251,7 @@ export function FollowingPageV3() {
                 }}
               >
                 <Link
-                  to={`/team/${pl.leagueSlug}/${pl.teamId}`}
+                  to={`/player/${pl.leagueSlug}/${pl.teamId}/${pl.playerId}`}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
