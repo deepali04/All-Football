@@ -177,7 +177,7 @@ export function TopBar() {
                             onClick={() => {
                               setOpen(false);
                               setQuery('');
-                              navigate(`/team/${p.leagueSlug}/${p.teamId}`);
+                              navigate(`/player/${p.leagueSlug}/${p.teamId}/${p.id}`);
                             }}
                           >
                             <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

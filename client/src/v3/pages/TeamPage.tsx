@@ -376,14 +376,23 @@ export function TeamPage() {
                               {p.jersey || '—'}
                             </td>
                             <td style={{ fontWeight: 600 }}>
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                              <Link
+                                to={`/player/${slug}/${detail.club.id}/${p.id}`}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 10,
+                                  textDecoration: 'none',
+                                  color: 'var(--fm-text)',
+                                }}
+                              >
                                 <PlayerAvatar
                                   src={p.headshot || photoMap[p.id]}
                                   name={p.fullName}
                                   size={30}
                                 />
                                 <span>{p.fullName}</span>
-                              </span>
+                              </Link>
                             </td>
                             <td style={{ color: 'var(--fm-text-secondary)' }}>{p.position}</td>
                             <td>

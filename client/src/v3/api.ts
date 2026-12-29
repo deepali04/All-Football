@@ -8,6 +8,7 @@ import type {
   RealMatchesByDateResponse,
   RealMatchSummaryCard,
   RealNewsArticle,
+  RealPlayerDetailResponse,
   RealSearchResponse,
   RealTeamDetailResponse,
   SavedFollowedPlayer,
@@ -75,6 +76,11 @@ export const v3Api = {
   getTeamDetail: (slug: string, teamId: string) =>
     getJson<RealTeamDetailResponse>(
       `/api/v3/leagues/${encodeURIComponent(slug)}/teams/${encodeURIComponent(teamId)}`,
+    ),
+
+  getPlayerDetail: (slug: string, teamId: string, playerId: string) =>
+    getJson<RealPlayerDetailResponse>(
+      `/api/v3/leagues/${encodeURIComponent(slug)}/teams/${encodeURIComponent(teamId)}/players/${encodeURIComponent(playerId)}`,
     ),
 
   getMatchDetail: (slug: string, eventId: string) =>

@@ -15,12 +15,15 @@ import type {
   RealMatchSummaryCard,
   RealMatchTimelineEvent,
   RealNewsArticle,
+  RealPlayerDetailResponse,
+  RealPlayerStatsSummary,
   RealRosterPlayer,
   RealSearchResponse,
   RealStandingEntry,
   RealStandingsGroup,
   RealTeamDetailResponse,
 } from './types.js';
+import type { PlayerPhotoService } from './playerPhotoService.js';
 
 const ESPN_SITE_BASE = 'https://site.api.espn.com/apis/site/v2/sports/soccer';
 const ESPN_V2_BASE = 'https://site.api.espn.com/apis/v2/sports/soccer';
@@ -1017,6 +1020,148 @@ export class EspnGlobalService {
       rounds,
     };
     await this.cache.set(cacheKey, result, rounds.length > 0 ? 1800 : 120);
+    return result;
+  }
+
+  /**
+   * Fetch a dedicated real Player Profile (bio, photo, club info, real career/league stats, and recent club matches).
+   */
+  async getPlayerDetail(
+    leagueSlug: string,
+    teamId: string,
+    playerId: string,
+    photos?: PlayerPhotoService,
+  ): Promise<RealPlayerDetailResponse | null> {
+    const cacheKey = `v3:player:${leagueSlug}:${teamId}:${playerId}`;
+    const cached = await this.cache.get<RealPlayerDetailResponse>(cacheKey);
+    if (cached) return cached;
+
+    const [teamDetail, coreStatsRes, coreAthleteRes] = await Promise.allSettled([
+      this.getTeamDetail(leagueSlug, teamId),
+      axios.get(
+        `https://sports.core.api.espn.com/v2/sports/soccer/leagues/${encodeURIComponent(leagueSlug)}/athletes/${encodeURIComponent(playerId)}/statistics`,
+        { timeout: 4000, headers: HTTP_HEADERS },
+      ),
+      axios.get(
+        `https://sports.core.api.espn.com/v2/sports/soccer/leagues/${encodeURIComponent(leagueSlug)}/athletes/${encodeURIComponent(playerId)}`,
+        { timeout: 4000, headers: HTTP_HEADERS },
+      ),
+    ]);
+
+    const team = teamDetail.status === 'fulfilled' ? teamDetail.value : null;
+    const coreAthlete =
+      coreAthleteRes.status === 'fulfilled' ? (coreAthleteRes.value.data as Record<string, any>) : null;
+
+    let player = team?.roster.find((p) => p.id === playerId) ?? this.playerIndex.get(playerId);
+
+    if (!player && coreAthlete) {
+      const posName = String(
+        coreAthlete.position?.displayName ?? coreAthlete.position?.name ?? 'Midfielder',
+      );
+      player = {
+        id: String(coreAthlete.id ?? playerId),
+        fullName: String(coreAthlete.fullName ?? coreAthlete.displayName ?? 'Player'),
+        shortName: String(coreAthlete.shortName ?? coreAthlete.displayName ?? 'Player'),
+        jersey: String(coreAthlete.jersey ?? '—'),
+        position: String(coreAthlete.position?.abbreviation ?? posName.slice(0, 3).toUpperCase()),
+        positionGroup: toPositionGroup(coreAthlete.position?.abbreviation ?? posName),
+        age: typeof coreAthlete.age === 'number' ? coreAthlete.age : null,
+        height: String(coreAthlete.displayHeight ?? '—'),
+        weight: String(coreAthlete.displayWeight ?? '—'),
+        nationality: String(coreAthlete.citizenship ?? coreAthlete.birthPlace?.country ?? ''),
+        flagUrl: coreAthlete.flag?.href ? String(coreAthlete.flag.href) : undefined,
+        headshot: coreAthlete.headshot?.href ? String(coreAthlete.headshot.href) : undefined,
+        teamId: team?.club.id ?? teamId,
+        teamName: team?.club.name ?? 'Club',
+        teamLogo: team?.club.logo ?? resolveTeamLogo(null, teamId),
+        leagueSlug,
+        appearances: 0,
+        goals: 0,
+        assists: 0,
+        yellowCards: 0,
+        redCards: 0,
+      };
+    }
+
+    if (!player) return null;
+
+    // Parse real ESPN core statistics
+    const statValues = new Map<string, number>();
+    if (coreStatsRes.status === 'fulfilled') {
+      const cats: any[] = coreStatsRes.value.data?.splits?.categories ?? [];
+      for (const cat of cats) {
+        for (const st of cat.stats ?? []) {
+          if (typeof st?.name === 'string' && typeof st?.value === 'number' && Number.isFinite(st.value)) {
+            statValues.set(st.name, st.value);
+          }
+        }
+      }
+    }
+
+    const getNum = (...names: string[]): number => {
+      for (const n of names) {
+        const v = statValues.get(n);
+        if (typeof v === 'number') return Math.round(v);
+      }
+      return 0;
+    };
+
+    const rawPassPct = statValues.get('passPct') ?? 0;
+    const stats: RealPlayerStatsSummary = {
+      appearances: getNum('appearances', 'gamesPlayed') || player.appearances,
+      goals: getNum('totalGoals', 'goals') || player.goals,
+      assists: getNum('goalAssists', 'assists') || player.assists,
+      yellowCards: getNum('yellowCards') || player.yellowCards,
+      redCards: getNum('redCards') || player.redCards,
+      shots: getNum('totalShots', 'shots'),
+      shotsOnTarget: getNum('shotsOnTarget'),
+      accuratePasses: getNum('accuratePasses'),
+      passAccuracyPct: rawPassPct > 0 && rawPassPct <= 1 ? Math.round(rawPassPct * 100) : Math.round(rawPassPct),
+      tackles: getNum('totalTackles', 'effectiveTackles'),
+      interceptions: getNum('interceptions'),
+      saves: getNum('saves'),
+    };
+
+    let headshot = player.headshot;
+    if (!headshot && photos) {
+      headshot = (await photos.getPhoto({ id: player.id, name: player.fullName, age: player.age })) ?? undefined;
+    }
+
+    const enrichedPlayer: RealRosterPlayer = {
+      ...player,
+      headshot,
+      appearances: stats.appearances,
+      goals: stats.goals,
+      assists: stats.assists,
+      yellowCards: stats.yellowCards,
+      redCards: stats.redCards,
+    };
+
+    const club: RealClubSummary = team?.club ?? {
+      id: player.teamId,
+      leagueSlug,
+      leagueName: GLOBAL_LEAGUE_MAP.get(leagueSlug)?.name ?? leagueSlug,
+      name: player.teamName,
+      shortName: player.teamName,
+      abbreviation: player.teamName.slice(0, 3).toUpperCase(),
+      logo: player.teamLogo || resolveTeamLogo(null, player.teamId),
+      color: '#262626',
+      location: '',
+    };
+
+    const schedule = team?.schedule ?? [];
+    const recentMatches = [
+      ...schedule.filter((m) => m.state === 'post').slice(-5).reverse(),
+      ...schedule.filter((m) => m.state !== 'post').slice(0, 5),
+    ];
+
+    const result: RealPlayerDetailResponse = {
+      player: enrichedPlayer,
+      club,
+      stats,
+      recentMatches,
+    };
+    await this.cache.set(cacheKey, result, 600);
     return result;
   }
 }

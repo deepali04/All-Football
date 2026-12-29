@@ -13,6 +13,7 @@ import { HomePage } from './v3/pages/HomePage';
 import { LeaguePage } from './v3/pages/LeaguePage';
 import { MatchDetailPage } from './v3/pages/MatchDetailPage';
 import { NewsPage } from './v3/pages/NewsPage';
+import { PlayerPage } from './v3/pages/PlayerPage';
 import { TeamPage } from './v3/pages/TeamPage';
 
 function StreamLabRoute() {
@@ -71,6 +72,7 @@ function AppShell() {
           <Route path="/" element={<HomePage />} />
           <Route path="/league/:slug" element={<LeaguePage />} />
           <Route path="/team/:slug/:teamId" element={<TeamPage />} />
+          <Route path="/player/:slug/:teamId/:playerId" element={<PlayerPage />} />
           <Route path="/match/:slug/:eventId" element={<MatchDetailPage />} />
           <Route path="/news" element={<NewsPage />} />
           <Route path="/following" element={<FollowingPageV3 />} />
