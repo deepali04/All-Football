@@ -3,7 +3,7 @@
 :root,
 [data-theme='dark'] {
   --fm-canvas: #070b12;
-  --fm-canvas-bg: radial-gradient(circle at 14% 0%, rgba(0, 229, 153, 0.08) 0%, transparent 42%), linear-gradient(165deg, #070b12 0%, #0b1420 55%, #071311 100%);
+  --fm-canvas-bg: radial-gradient(circle at 14% 0%, rgba(139, 92, 246, 0.12) 0%, transparent 44%), linear-gradient(165deg, #070b12 0%, #0b1420 58%, #110b22 100%);
   --fm-header: rgba(9, 14, 24, 0.88);
   --fm-card: rgba(16, 24, 38, 0.82);
   --fm-card-elevated: rgba(24, 35, 54, 0.78);
@@ -14,11 +14,13 @@
   --fm-text: #f8fafc;
   --fm-text-secondary: #94a3b8;
   --fm-text-muted: #64748b;
-  --fm-live: #00e599;
-  --fm-live-text: #04120c;
-  --fm-live-soft: rgba(0, 229, 153, 0.14);
-  --fm-pill-active-bg: #00e599;
-  --fm-pill-active-text: #04120c;
+  --fm-live: #8b5cf6;
+  --fm-live-text: #ffffff;
+  --fm-live-soft: rgba(139, 92, 246, 0.16);
+  --fm-accent: #a78bfa;
+  --fm-accent-soft: rgba(139, 92, 246, 0.16);
+  --fm-pill-active-bg: #8b5cf6;
+  --fm-pill-active-text: #ffffff;
   --fm-danger: #f43f5e;
   --fm-amber: #fbbf24;
   --fm-shadow: 0 18px 42px rgba(2, 6, 14, 0.62);
@@ -26,7 +28,7 @@
 
 [data-theme='light'] {
   --fm-canvas: #f3f6fa;
-  --fm-canvas-bg: linear-gradient(180deg, #f3f6fa 0%, #edf2f7 100%);
+  --fm-canvas-bg: linear-gradient(180deg, #f3f6fa 0%, #ede9fe 100%);
   --fm-header: rgba(255, 255, 255, 0.92);
   --fm-card: #ffffff;
   --fm-card-elevated: #f6f8fb;
@@ -37,10 +39,12 @@
   --fm-text: #0f172a;
   --fm-text-secondary: #475569;
   --fm-text-muted: #64748b;
-  --fm-live: #059669;
+  --fm-live: #7c3aed;
   --fm-live-text: #ffffff;
-  --fm-live-soft: rgba(5, 150, 105, 0.11);
-  --fm-pill-active-bg: #0f172a;
+  --fm-live-soft: rgba(124, 58, 237, 0.12);
+  --fm-accent: #7c3aed;
+  --fm-accent-soft: rgba(124, 58, 237, 0.11);
+  --fm-pill-active-bg: #7c3aed;
   --fm-pill-active-text: #ffffff;
   --fm-danger: #e11d48;
   --fm-amber: #d97706;
