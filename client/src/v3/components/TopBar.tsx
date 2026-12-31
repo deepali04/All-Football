@@ -228,16 +228,6 @@ export function TopBar() {
         </nav>
 
         <div className="fm-header-right">
-          <Link
-            to="/following"
-            className="fm-pill"
-            style={{ textDecoration: 'none', color: 'var(--fm-text)', gap: 6 }}
-            title="Followed clubs and players"
-          >
-            <Star size={13} color={followsCount > 0 ? 'var(--fm-accent)' : 'currentColor'} fill={followsCount > 0 ? 'var(--fm-accent)' : 'none'} />
-            <span>Following{followsCount > 0 ? ` (${followsCount})` : ''}</span>
-          </Link>
-
           {user ? (
             <div ref={accountMenuRef} style={{ position: 'relative' }}>
               <button
