@@ -1,5 +1,4 @@
 import {
-  Calendar,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -22,9 +21,7 @@ import { DatePickerPopover } from '../components/DatePickerPopover';
 import {
   formatDateHeading,
   formatKickoffTime,
-  fromInputDate,
   shiftYmd,
-  toInputDate,
   toYmd,
 } from '../dateUtils';
 import type { GlobalLeague, RealMatchesByDateResponse, RealMatchSummaryCard } from '../types';
@@ -312,14 +309,14 @@ export function HomePage() {
   // Marquee matches for Pitchside Broadcast Hero Strip (followed teams first, else live only)
   const featuredMatches = useMemo(() => {
     const all = filteredGroups.flatMap((g) => g.matches);
-    if (followedTeamIds.size > 0) {
+    if (followedIds.size > 0) {
       const followed = all.filter(
-        (m) => followedTeamIds.has(m.home.id) || followedTeamIds.has(m.away.id),
+        (m) => followedIds.has(m.home.id) || followedIds.has(m.away.id),
       );
       if (followed.length > 0) return followed.slice(0, 3);
     }
     return all.filter((m) => m.state === 'in').slice(0, 3);
-  }, [filteredGroups, followedTeamIds]);
+  }, [filteredGroups, followedIds]);
 
   const totalShown = filteredGroups.reduce((sum, g) => sum + g.matches.length, 0);
 

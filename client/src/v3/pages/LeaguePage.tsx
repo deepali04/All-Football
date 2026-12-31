@@ -217,7 +217,6 @@ export function LeaguePage() {
     standings?.availableSeasons ?? activeLeague?.availableSeasons ?? [2026, 2025, 2024, 2023, 2022];
 
   const leagueName = standings?.leagueName ?? activeLeague?.name ?? slug;
-  const leagueCountry = standings?.country ?? activeLeague?.country ?? '';
   const logoLight = standings?.logoLight ?? activeLeague?.logoLight ?? '';
   const logoDark = standings?.logoDark ?? activeLeague?.logoDark ?? '';
 
