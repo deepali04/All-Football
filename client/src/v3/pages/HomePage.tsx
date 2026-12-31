@@ -18,6 +18,7 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { openAuthModal } from '../../store/slices/accountSlice';
 import { revealMatchScore, toggleSpoilerFree } from '../../store/slices/uiSlice';
 import { v3Api } from '../api';
+import { DatePickerPopover } from '../components/DatePickerPopover';
 import {
   formatDateHeading,
   formatKickoffTime,
@@ -308,13 +309,17 @@ export function HomePage() {
     return [...all].sort((a, b) => a.dateIso.localeCompare(b.dateIso));
   }, [filteredGroups]);
 
-  // Marquee matches for Pitchside Broadcast Hero Strip (prioritize live, then top leagues)
+  // Marquee matches for Pitchside Broadcast Hero Strip (followed teams first, else live only)
   const featuredMatches = useMemo(() => {
     const all = filteredGroups.flatMap((g) => g.matches);
-    const live = all.filter((m) => m.state === 'in');
-    const rest = all.filter((m) => m.state !== 'in');
-    return [...live, ...rest].slice(0, 3);
-  }, [filteredGroups]);
+    if (followedTeamIds.size > 0) {
+      const followed = all.filter(
+        (m) => followedTeamIds.has(m.home.id) || followedTeamIds.has(m.away.id),
+      );
+      if (followed.length > 0) return followed.slice(0, 3);
+    }
+    return all.filter((m) => m.state === 'in').slice(0, 3);
+  }, [filteredGroups, followedTeamIds]);
 
   const totalShown = filteredGroups.reduce((sum, g) => sum + g.matches.length, 0);
 
@@ -358,19 +363,11 @@ export function HomePage() {
                 <ChevronLeft size={16} />
               </button>
 
-              <label className="fm-date-label-wrap" title="Pick a matchday">
-                <Calendar size={15} style={{ color: 'var(--fm-text-secondary)' }} />
-                <span>{formatDateHeading(selectedDate)}</span>
-                <ChevronDown size={15} style={{ color: 'var(--fm-text-secondary)' }} />
-                <input
-                  type="date"
-                  className="fm-date-native"
-                  value={toInputDate(selectedDate)}
-                  onChange={(e) => {
-                    if (e.target.value) pickDate(fromInputDate(e.target.value));
-                  }}
-                />
-              </label>
+              <DatePickerPopover
+                selectedYmd={selectedDate}
+                label={formatDateHeading(selectedDate)}
+                onSelect={pickDate}
+              />
 
               <button
                 type="button"

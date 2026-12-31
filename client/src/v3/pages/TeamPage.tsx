@@ -28,7 +28,7 @@ export function TeamPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [tab, setTab] = useState<'squad' | 'matches'>('squad');
+  const [tab, setTab] = useState<'matches' | 'squad'>('matches');
   const [playerQuery, setPlayerQuery] = useState('');
   const [positionFilter, setPositionFilter] = useState<string>('All');
   const [scheduleFilter, setScheduleFilter] = useState<'all' | 'results' | 'upcoming'>('all');
@@ -263,17 +263,17 @@ export function TeamPage() {
         <div className="fm-tabs">
           <button
             type="button"
-            className={`fm-tab ${tab === 'squad' ? 'active' : ''}`}
-            onClick={() => setTab('squad')}
-          >
-            Squad ({detail.roster.length})
-          </button>
-          <button
-            type="button"
             className={`fm-tab ${tab === 'matches' ? 'active' : ''}`}
             onClick={() => setTab('matches')}
           >
             Matches ({detail.schedule.length})
+          </button>
+          <button
+            type="button"
+            className={`fm-tab ${tab === 'squad' ? 'active' : ''}`}
+            onClick={() => setTab('squad')}
+          >
+            Squad ({detail.roster.length})
           </button>
         </div>
       </div>

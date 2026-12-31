@@ -249,10 +249,6 @@ export function LeaguePage() {
                   <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, lineHeight: 1.2 }}>
                     {leagueName}
                   </h1>
-                  <div style={{ fontSize: 13, color: 'var(--fm-text-secondary)', marginTop: 3 }}>
-                    {leagueCountry}
-                    {teams.length > 0 ? ` · ${teams.length} clubs` : ''}
-                  </div>
                 </div>
               </div>
 
@@ -301,13 +297,6 @@ export function LeaguePage() {
                 onClick={() => setTab('matches')}
               >
                 Matches
-              </button>
-              <button
-                type="button"
-                className={`fm-tab ${tab === 'teams' ? 'active' : ''}`}
-                onClick={() => setTab('teams')}
-              >
-                All Teams{teams.length > 0 ? ` (${teams.length})` : ''}
               </button>
               <button
                 type="button"
@@ -377,9 +366,6 @@ export function LeaguePage() {
                         <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>
                           {group.groupName}
                         </h2>
-                        <span className="mono" style={{ fontSize: 12, color: 'var(--fm-text-muted)' }}>
-                          {group.seasonDisplay} · {group.entries.length} teams
-                        </span>
                       </div>
 
                       <div style={{ overflowX: 'auto' }}>
