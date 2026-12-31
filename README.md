@@ -16,25 +16,6 @@ It needs **no paid API keys**. All live football data comes from the public **ES
 
 ---
 
-## Interface Showcase
-
-### Home Match Center — Pitchside Broadcast (League Pill Bar · Hero Match Strip · Spoiler-Free · Live News & Table)
-![GoalMate Home Match Center](docs/screenshots/v3-home-dark.png)
-
-### Private Prediction Leagues — Invite Codes, Real Matchday Picks & Live Firestore Leaderboard
-![GoalMate Private Prediction Leagues](docs/screenshots/v3-predictions.png)
-
-### Match Center — Catch Me Up Summary, Spoiler-Free Excitement Rating, Events & Stats
-![GoalMate Match Detail](docs/screenshots/v3-match-detail.png)
-
-### MLS — Eastern & Western Conference Tables with Season Picker
-![GoalMate MLS Conferences](docs/screenshots/v3-mls-conferences.png)
-
-### Club Page — Inter Miami CF Current Squad by Position
-![GoalMate Inter Miami CF Squad](docs/screenshots/v3-inter-miami-squad.png)
-
----
-
 ## System Architecture
 
 ```mermaid
