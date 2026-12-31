@@ -174,8 +174,14 @@ export async function toggleTeamInFirestore(
   const ref = doc(db, 'followed_teams', docId);
   const path = `followed_teams/${docId}`;
   try {
-    const existing = await getDoc(ref);
-    if (existing.exists()) {
+    let exists = false;
+    try {
+      const existing = await getDoc(ref);
+      exists = existing.exists();
+    } catch {
+      exists = false;
+    }
+    if (exists) {
       await deleteDoc(ref);
       return false;
     }
@@ -201,8 +207,14 @@ export async function togglePlayerInFirestore(
   const ref = doc(db, 'followed_players', docId);
   const path = `followed_players/${docId}`;
   try {
-    const existing = await getDoc(ref);
-    if (existing.exists()) {
+    let exists = false;
+    try {
+      const existing = await getDoc(ref);
+      exists = existing.exists();
+    } catch {
+      exists = false;
+    }
+    if (exists) {
       await deleteDoc(ref);
       return false;
     }
