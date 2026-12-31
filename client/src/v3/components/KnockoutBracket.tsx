@@ -167,63 +167,117 @@ export function KnockoutBracket({
       </div>
 
       <div style={{ overflowX: 'auto', padding: '18px 18px 22px' }}>
-        <div
-          style={{
-            display: 'grid',
-            gridAutoFlow: 'column',
-            gridAutoColumns: 'minmax(245px, 1fr)',
-            gap: 24,
-            alignItems: 'stretch',
-            minWidth: rounds.length * 265,
-          }}
-        >
-          {rounds.map((round, roundIdx) => (
+        {(() => {
+          const finalRound = rounds[rounds.length - 1];
+          const earlierRounds = rounds.slice(0, -1);
+
+          type BracketColumn = {
+            key: string;
+            label: string;
+            detail?: string;
+            ties: KnockoutTie[];
+            side: 'left' | 'center' | 'right';
+          };
+
+          const leftColumns: BracketColumn[] = earlierRounds.map((round) => ({
+            key: `left-${round.value}-${round.label}`,
+            label: round.label,
+            detail: round.detail,
+            ties: round.ties.slice(0, Math.ceil(round.ties.length / 2)),
+            side: 'left',
+          }));
+
+          const centerColumn: BracketColumn = {
+            key: `center-${finalRound.value}-${finalRound.label}`,
+            label: finalRound.label,
+            detail: finalRound.detail,
+            ties: finalRound.ties,
+            side: 'center',
+          };
+
+          const rightColumns: BracketColumn[] = [...earlierRounds]
+            .reverse()
+            .map((round) => ({
+              key: `right-${round.value}-${round.label}`,
+              label: round.label,
+              detail: round.detail,
+              ties: round.ties.slice(Math.ceil(round.ties.length / 2)),
+              side: 'right',
+            }));
+
+          const columns = [...leftColumns, centerColumn, ...rightColumns];
+
+          return (
             <div
-              key={`${round.value}-${round.label}`}
               style={{
-                display: 'flex',
-                flexDirection: 'column',
-                position: 'relative',
+                display: 'grid',
+                gridAutoFlow: 'column',
+                gridAutoColumns: 'minmax(245px, 1fr)',
+                gap: 24,
+                alignItems: 'stretch',
+                minWidth: columns.length * 265,
               }}
             >
-              <div
-                style={{
-                  marginBottom: 14,
-                  paddingBottom: 8,
-                  borderBottom: '1px solid var(--fm-border-subtle)',
-                  display: 'flex',
-                  alignItems: 'baseline',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                }}
-              >
-                <span style={{ fontSize: 13.5, fontWeight: 800 }}>{round.label}</span>
-                {round.detail && (
-                  <span className="mono" style={{ fontSize: 11, color: 'var(--fm-text-muted)' }}>
-                    {round.detail}
-                  </span>
-                )}
-              </div>
+              {columns.map((col) => (
+                <div
+                  key={col.key}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    position: 'relative',
+                  }}
+                >
+                  <div
+                    style={{
+                      marginBottom: 14,
+                      paddingBottom: 8,
+                      borderBottom: '1px solid var(--fm-border-subtle)',
+                      display: 'flex',
+                      alignItems: 'baseline',
+                      justifyContent: col.side === 'center' ? 'center' : 'space-between',
+                      gap: 8,
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: 13.5,
+                        fontWeight: 800,
+                        color: col.side === 'center' ? 'var(--fm-live)' : 'var(--fm-text)',
+                      }}
+                    >
+                      {col.label}
+                    </span>
+                    {col.detail && (
+                      <span className="mono" style={{ fontSize: 11, color: 'var(--fm-text-muted)' }}>
+                        {col.detail}
+                      </span>
+                    )}
+                  </div>
 
-              <div
-                style={{
-                  flex: 1,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-around',
-                  gap: 14,
-                  paddingRight: roundIdx < rounds.length - 1 ? 8 : 0,
-                  borderRight:
-                    roundIdx < rounds.length - 1 ? '1px dashed var(--fm-border)' : 'none',
-                }}
-              >
-                {round.ties.map((tie) => (
-                  <TieCard key={tie.id} tie={tie} leagueSlug={leagueSlug} />
-                ))}
-              </div>
+                  <div
+                    style={{
+                      flex: 1,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-around',
+                      gap: 14,
+                      paddingRight: col.side === 'left' ? 8 : 0,
+                      paddingLeft: col.side === 'right' ? 8 : 0,
+                      borderRight:
+                        col.side === 'left' ? '1px dashed var(--fm-border)' : 'none',
+                      borderLeft:
+                        col.side === 'right' ? '1px dashed var(--fm-border)' : 'none',
+                    }}
+                  >
+                    {col.ties.map((tie) => (
+                      <TieCard key={tie.id} tie={tie} leagueSlug={leagueSlug} />
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          );
+        })()}
       </div>
     </div>
   );
