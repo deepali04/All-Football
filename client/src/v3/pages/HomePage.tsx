@@ -5,7 +5,10 @@ import {
   ChevronRight,
   ChevronUp,
   Clock,
+  Eye,
+  EyeOff,
   Filter,
+  MapPin,
   Radio,
   Star,
 } from 'lucide-react';
@@ -13,24 +16,185 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { openAuthModal } from '../../store/slices/accountSlice';
+import { revealMatchScore, toggleSpoilerFree } from '../../store/slices/uiSlice';
 import { v3Api } from '../api';
 import {
   formatDateHeading,
+  formatKickoffTime,
   fromInputDate,
   shiftYmd,
   toInputDate,
   toYmd,
 } from '../dateUtils';
-import type { GlobalLeague, RealMatchesByDateResponse } from '../types';
-import { LeagueSidebar } from '../components/LeagueSidebar';
-import { LeagueLogo } from '../components/Logos';
+import type { GlobalLeague, RealMatchesByDateResponse, RealMatchSummaryCard } from '../types';
+import { LeaguePillBar } from '../components/LeaguePillBar';
+import { LeagueLogo, TeamCrest } from '../components/Logos';
 import { MatchRow } from '../components/MatchRow';
 import { RightRail } from '../components/RightRail';
+
+function FeaturedMatchCard({
+  match,
+  spoilerFree,
+  revealed,
+  onReveal,
+}: {
+  match: RealMatchSummaryCard;
+  spoilerFree: boolean;
+  revealed: boolean;
+  onReveal: (id: string) => void;
+}) {
+  const isLive = match.state === 'in';
+  const isPre = match.state === 'pre';
+  const hideScore = spoilerFree && !isPre && !revealed;
+
+  return (
+    <Link
+      to={`/match/${match.leagueSlug}/${match.id}`}
+      className="pb-hero-card"
+      style={{ borderLeft: `4px solid ${match.home.color || 'var(--fm-live)'}` }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 7,
+            fontSize: 11.5,
+            fontWeight: 700,
+            color: 'var(--fm-text-secondary)',
+          }}
+        >
+          <LeagueLogo
+            logoLight={match.leagueLogoLight}
+            logoDark={match.leagueLogoDark}
+            name={match.leagueName}
+            size={16}
+          />
+          <span>{match.leagueName}</span>
+        </span>
+
+        {isLive ? (
+          <span className="fm-status-chip live mono">
+            <span className="fm-live-dot" />
+            <span>{match.clock ? `LIVE ${match.clock}` : 'LIVE'}</span>
+          </span>
+        ) : (
+          <span className="fm-status-chip mono">
+            {isPre ? formatKickoffTime(match.dateIso) : match.statusDetail || 'FT'}
+          </span>
+        )}
+      </div>
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr auto 1fr',
+          alignItems: 'center',
+          gap: 10,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+          <TeamCrest
+            logo={match.home.logo}
+            name={match.home.name}
+            abbreviation={match.home.abbreviation}
+            size={30}
+          />
+          <span
+            style={{
+              fontSize: 14,
+              fontWeight: !hideScore && match.home.winner ? 800 : 600,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {match.home.shortName || match.home.name}
+          </span>
+        </div>
+
+        <div className="mono" style={{ fontSize: 19, fontWeight: 800, textAlign: 'center' }}>
+          {isPre ? (
+            <span style={{ fontSize: 13, color: 'var(--fm-text-secondary)' }}>VS</span>
+          ) : hideScore ? (
+            <button
+              type="button"
+              className="fm-pill"
+              style={{ padding: '4px 10px', fontSize: 11.5 }}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onReveal(match.id);
+              }}
+            >
+              <EyeOff size={12} />
+              <span>Reveal</span>
+            </button>
+          ) : (
+            <span style={isLive ? { color: 'var(--fm-live)' } : undefined}>
+              {match.home.score ?? '0'} - {match.away.score ?? '0'}
+            </span>
+          )}
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            gap: 9,
+            minWidth: 0,
+            textAlign: 'right',
+          }}
+        >
+          <span
+            style={{
+              fontSize: 14,
+              fontWeight: !hideScore && match.away.winner ? 800 : 600,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {match.away.shortName || match.away.name}
+          </span>
+          <TeamCrest
+            logo={match.away.logo}
+            name={match.away.name}
+            abbreviation={match.away.abbreviation}
+            size={30}
+          />
+        </div>
+      </div>
+
+      {match.venue && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 5,
+            fontSize: 11.5,
+            color: 'var(--fm-text-muted)',
+            paddingTop: 6,
+            borderTop: '1px solid var(--fm-border-subtle)',
+          }}
+        >
+          <MapPin size={12} />
+          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {match.venue}
+          </span>
+        </div>
+      )}
+    </Link>
+  );
+}
 
 export function HomePage() {
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.account.user);
   const followedTeams = useAppSelector((s) => s.account.follows.teams);
+  const spoilerFree = useAppSelector((s) => s.ui.spoilerFree);
+  const revealedMatchIds = useAppSelector((s) => s.ui.revealedMatchIds);
 
   const todayYmd = useMemo(() => toYmd(new Date()), []);
   const [selectedDate, setSelectedDate] = useState<string>(todayYmd);
@@ -65,8 +229,6 @@ export function HomePage() {
         const res = await v3Api.getMatchesByDate(selectedDate);
         if (cancelled) return;
 
-        // On initial landing, if Today has 0 matches across our 16 leagues (e.g. mid-week holiday break),
-        // smoothly locate the closest active matchday so the user immediately sees real matches.
         if (!userPickedDate && selectedDate === todayYmd && res.totalMatches === 0) {
           const offsets = [1, -1, 2, -2, 3, -3, 4, -4];
           let bestRes: RealMatchesByDateResponse | null = null;
@@ -146,6 +308,14 @@ export function HomePage() {
     return [...all].sort((a, b) => a.dateIso.localeCompare(b.dateIso));
   }, [filteredGroups]);
 
+  // Marquee matches for Pitchside Broadcast Hero Strip (prioritize live, then top leagues)
+  const featuredMatches = useMemo(() => {
+    const all = filteredGroups.flatMap((g) => g.matches);
+    const live = all.filter((m) => m.state === 'in');
+    const rest = all.filter((m) => m.state !== 'in');
+    return [...live, ...rest].slice(0, 3);
+  }, [filteredGroups]);
+
   const totalShown = filteredGroups.reduce((sum, g) => sum + g.matches.length, 0);
 
   const pickDate = (nextYmd: string) => {
@@ -156,11 +326,26 @@ export function HomePage() {
 
   return (
     <div className="fm-page">
-      <div className="fm-three-col">
-        {/* Left Column: Top Leagues + All Leagues */}
-        <LeagueSidebar leagues={leagues} />
+      {/* Horizontal Competition Pill Bar (replaces FotMob left sidebar) */}
+      <LeaguePillBar leagues={leagues} />
 
-        {/* Center Column: Date Bar, Filter Strip, Grouped Match Feed */}
+      {/* Featured Matchday Hero Strip */}
+      {!loading && featuredMatches.length > 0 && (
+        <section aria-label="Featured matchday" className="pb-hero-grid">
+          {featuredMatches.map((m) => (
+            <FeaturedMatchCard
+              key={`hero-${m.leagueSlug}-${m.id}`}
+              match={m}
+              spoilerFree={spoilerFree}
+              revealed={revealedMatchIds.includes(m.id)}
+              onReveal={(id) => dispatch(revealMatchScore(id))}
+            />
+          ))}
+        </section>
+      )}
+
+      {/* 2-Column Workspace: Schedule + News/Mini-Standings Rail */}
+      <div className="pb-two-col">
         <section style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
           <div className="fm-card">
             <div className="fm-date-bar">
@@ -231,13 +416,23 @@ export function HomePage() {
                 <span>Following</span>
               </button>
 
+              <button
+                type="button"
+                className={`fm-pill ${spoilerFree ? 'primary' : ''}`}
+                onClick={() => dispatch(toggleSpoilerFree())}
+                title="Hide scores until you tap Reveal"
+              >
+                {spoilerFree ? <EyeOff size={13} /> : <Eye size={13} />}
+                <span>Spoiler-Free</span>
+              </button>
+
               <div
                 style={{
                   position: 'relative',
                   marginLeft: 'auto',
                   minWidth: 160,
                   flex: '1 1 160px',
-                  maxWidth: 230,
+                  maxWidth: 220,
                 }}
               >
                 <Filter
@@ -448,7 +643,6 @@ export function HomePage() {
           )}
         </section>
 
-        {/* Right Column: Live ESPN News + Mini Standings Carousel */}
         <RightRail />
       </div>
     </div>
