@@ -1,9 +1,9 @@
-import { Activity, ChevronDown, LogOut, Moon, Search, Star, Sun, Trophy, User } from 'lucide-react';
+import { Activity, ChevronDown, LogOut, Monitor, Moon, Search, Star, Sun, Trophy, User } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { openAuthModal, signOut } from '../../store/slices/accountSlice';
-import { toggleTheme } from '../../store/slices/uiSlice';
+import { setThemePreference, syncSystemTheme, type ThemePreference } from '../../store/slices/uiSlice';
 import { v3Api } from '../api';
 import { signOutFirebase } from '../firebase';
 import type { RealSearchResponse } from '../types';
@@ -13,6 +13,7 @@ export function TopBar() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const theme = useAppSelector((s) => s.ui.theme);
+  const themePreference = useAppSelector((s) => s.ui.themePreference);
   const user = useAppSelector((s) => s.account.user);
   const followsCount = useAppSelector(
     (s) => s.account.follows.teams.length + s.account.follows.players.length,
@@ -30,6 +31,14 @@ export function TopBar() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (themePreference !== 'system' || typeof window === 'undefined' || !window.matchMedia) return;
+    const mql = window.matchMedia('(prefers-color-scheme: light)');
+    const onChange = () => dispatch(syncSystemTheme());
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, [themePreference, dispatch]);
 
   // Ctrl+K / Cmd+K global search shortcut
   useEffect(() => {
@@ -251,16 +260,16 @@ export function TopBar() {
                     position: 'absolute',
                     right: 0,
                     top: 'calc(100% + 8px)',
-                    width: 230,
-                    background: 'var(--fm-card)',
+                    width: 262,
+                    background: 'var(--fm-canvas)',
                     border: '1px solid var(--fm-border)',
                     borderRadius: 14,
                     boxShadow: 'var(--fm-shadow)',
-                    padding: 6,
+                    padding: 8,
                     zIndex: 80,
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 2,
+                    gap: 3,
                   }}
                 >
                   <div
@@ -314,20 +323,6 @@ export function TopBar() {
                     </span>
                   </Link>
 
-                  <button
-                    id="theme-toggle-btn"
-                    type="button"
-                    role="menuitem"
-                    className="fm-search-item"
-                    style={{ borderRadius: 9 }}
-                    onClick={() => dispatch(toggleTheme())}
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
-                      {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
-                      <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
-                    </span>
-                  </button>
-
                   <Link
                     to="/stream"
                     role="menuitem"
@@ -340,6 +335,72 @@ export function TopBar() {
                       <span>Stream Lab</span>
                     </span>
                   </Link>
+
+                  {/* Appearance Segmented Control */}
+                  <div
+                    style={{
+                      padding: '8px 6px 6px',
+                      marginTop: 4,
+                      borderTop: '1px solid var(--fm-border-subtle)',
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: 600,
+                        color: 'var(--fm-text-muted)',
+                        marginBottom: 7,
+                        paddingLeft: 2,
+                      }}
+                    >
+                      Appearance
+                    </div>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(3, 1fr)',
+                        borderRadius: 9,
+                        border: '1px solid var(--fm-border)',
+                        overflow: 'hidden',
+                        background: 'var(--fm-card-elevated)',
+                      }}
+                    >
+                      {(
+                        [
+                          { id: 'system', label: 'System', Icon: Monitor },
+                          { id: 'light', label: 'Light', Icon: Sun },
+                          { id: 'dark', label: 'Dark', Icon: Moon },
+                        ] as Array<{ id: ThemePreference; label: string; Icon: typeof Sun }>
+                      ).map(({ id, label, Icon }, idx) => {
+                        const active = themePreference === id;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => dispatch(setThemePreference(id))}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: 5,
+                              padding: '7px 4px',
+                              border: 'none',
+                              borderLeft: idx > 0 ? '1px solid var(--fm-border)' : 'none',
+                              boxShadow: active ? 'inset 0 0 0 1px var(--fm-live)' : 'none',
+                              background: active ? 'var(--fm-live-soft)' : 'transparent',
+                              color: active ? 'var(--fm-accent)' : 'var(--fm-text-secondary)',
+                              fontSize: 11.5,
+                              fontWeight: active ? 700 : 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <Icon size={13} />
+                            <span>{label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
                   <div style={{ borderTop: '1px solid var(--fm-border-subtle)', marginTop: 4, paddingTop: 4 }}>
                     <button
@@ -373,16 +434,50 @@ export function TopBar() {
                 <User size={13} />
                 <span>Sign in</span>
               </button>
-              <button
-                id="theme-toggle-btn"
-                type="button"
-                className="fm-circle-btn"
-                onClick={() => dispatch(toggleTheme())}
-                aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-                title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+              <div
+                style={{
+                  display: 'inline-grid',
+                  gridTemplateColumns: 'repeat(3, 1fr)',
+                  borderRadius: 999,
+                  border: '1px solid var(--fm-border)',
+                  overflow: 'hidden',
+                  background: 'var(--fm-card-elevated)',
+                }}
+                aria-label="Appearance"
               >
-                {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-              </button>
+                {(
+                  [
+                    { id: 'system', title: 'System theme', Icon: Monitor },
+                    { id: 'light', title: 'Light mode', Icon: Sun },
+                    { id: 'dark', title: 'Dark mode', Icon: Moon },
+                  ] as Array<{ id: ThemePreference; title: string; Icon: typeof Sun }>
+                ).map(({ id, title, Icon }, idx) => {
+                  const active = themePreference === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      title={title}
+                      aria-label={title}
+                      onClick={() => dispatch(setThemePreference(id))}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: 30,
+                        height: 30,
+                        border: 'none',
+                        borderLeft: idx > 0 ? '1px solid var(--fm-border)' : 'none',
+                        background: active ? 'var(--fm-live-soft)' : 'transparent',
+                        color: active ? 'var(--fm-accent)' : 'var(--fm-text-secondary)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Icon size={13} />
+                    </button>
+                  );
+                })}
+              </div>
             </>
           )}
         </div>

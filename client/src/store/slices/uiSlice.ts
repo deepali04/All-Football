@@ -1,26 +1,39 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 export type ThemeMode = 'light' | 'dark';
+export type ThemePreference = 'system' | 'light' | 'dark';
 
 const THEME_STORAGE_KEY = 'goalmate-v3-theme';
 
-function detectInitialTheme(): ThemeMode {
+function resolveTheme(pref: ThemePreference): ThemeMode {
+  if (pref === 'light' || pref === 'dark') return pref;
+  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: light)').matches) {
+    return 'light';
+  }
+  return 'dark';
+}
+
+function detectInitialThemePreference(): ThemePreference {
   if (typeof window === 'undefined') return 'dark';
   const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-  if (saved === 'light' || saved === 'dark') return saved;
+  if (saved === 'system' || saved === 'light' || saved === 'dark') return saved;
   return 'dark';
 }
 
 export interface UiState {
   theme: ThemeMode;
+  themePreference: ThemePreference;
   activeMatchId: string | null;
   selectedLeagueTabId: number;
   spoilerFree: boolean;
   revealedMatchIds: string[];
 }
 
+const initialPreference = detectInitialThemePreference();
+
 const initialState: UiState = {
-  theme: detectInitialTheme(),
+  theme: resolveTheme(initialPreference),
+  themePreference: initialPreference,
   activeMatchId: null,
   selectedLeagueTabId: 39, // Premier League default for Standings view
   spoilerFree: typeof window !== 'undefined' && window.localStorage.getItem('goalmate-spoiler-free') === 'true',
@@ -32,13 +45,27 @@ const uiSlice = createSlice({
   initialState,
   reducers: {
     setTheme(state, action: PayloadAction<ThemeMode>) {
+      state.themePreference = action.payload;
       state.theme = action.payload;
       if (typeof window !== 'undefined') {
         window.localStorage.setItem(THEME_STORAGE_KEY, action.payload);
       }
     },
+    setThemePreference(state, action: PayloadAction<ThemePreference>) {
+      state.themePreference = action.payload;
+      state.theme = resolveTheme(action.payload);
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(THEME_STORAGE_KEY, action.payload);
+      }
+    },
+    syncSystemTheme(state) {
+      if (state.themePreference === 'system') {
+        state.theme = resolveTheme('system');
+      }
+    },
     toggleTheme(state) {
       const next: ThemeMode = state.theme === 'dark' ? 'light' : 'dark';
+      state.themePreference = next;
       state.theme = next;
       if (typeof window !== 'undefined') {
         window.localStorage.setItem(THEME_STORAGE_KEY, next);
@@ -72,6 +99,8 @@ const uiSlice = createSlice({
 
 export const {
   setTheme,
+  setThemePreference,
+  syncSystemTheme,
   toggleTheme,
   toggleSpoilerFree,
   revealMatchScore,
