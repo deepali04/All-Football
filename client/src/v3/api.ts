@@ -112,21 +112,43 @@ export const v3Api = {
       password,
     }),
 
-  googleSignIn: (email?: string, name?: string) =>
+  googleSignIn: (idToken: string) =>
     postJson<{ user: AuthUser; provider: 'google'; follows: UserFollowsState }>(
       '/api/v3/auth/google',
-      { email, name },
+      { idToken },
     ),
 
-  getFollows: (userId: string) =>
-    getJson<UserFollowsState>(`/api/v3/account/${encodeURIComponent(userId)}/follows`),
+  getFollows: (userId: string, idToken: string) =>
+    fetch(`/api/v3/account/${encodeURIComponent(userId)}/follows`, {
+      headers: { Authorization: `Bearer ${idToken}` },
+    }).then((r) => {
+      if (!r.ok) throw new Error(`API ${r.status}`);
+      return r.json() as Promise<UserFollowsState>;
+    }),
 
-  toggleFollowTeam: (userId: string, team: SavedFollowedTeam) =>
-    postJson<UserFollowsState>(`/api/v3/account/${encodeURIComponent(userId)}/follows/team`, team),
+  toggleFollowTeam: (userId: string, team: SavedFollowedTeam, idToken: string) =>
+    fetch(`/api/v3/account/${encodeURIComponent(userId)}/follows/team`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify(team),
+    }).then((r) => {
+      if (!r.ok) throw new Error(`API ${r.status}`);
+      return r.json() as Promise<UserFollowsState>;
+    }),
 
-  toggleFollowPlayer: (userId: string, player: SavedFollowedPlayer) =>
-    postJson<UserFollowsState>(
-      `/api/v3/account/${encodeURIComponent(userId)}/follows/player`,
-      player,
-    ),
+  toggleFollowPlayer: (userId: string, player: SavedFollowedPlayer, idToken: string) =>
+    fetch(`/api/v3/account/${encodeURIComponent(userId)}/follows/player`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify(player),
+    }).then((r) => {
+      if (!r.ok) throw new Error(`API ${r.status}`);
+      return r.json() as Promise<UserFollowsState>;
+    }),
 };

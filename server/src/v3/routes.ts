@@ -6,6 +6,13 @@ import {
   type SavedFollowedTeam,
 } from './accountStore.js';
 import type { EspnGlobalService } from './espnGlobalService.js';
+import {
+  type AuthenticatedRequest,
+  defaultFirebaseTokenVerifier,
+  extractBearerToken,
+  type FirebaseTokenVerifier,
+  requireFirebaseAuth,
+} from './firebaseAuth.js';
 import type { PlayerPhotoRequest, PlayerPhotoService } from './playerPhotoService.js';
 
 export function createV3Router(
@@ -13,6 +20,7 @@ export function createV3Router(
   users: IUserRepository,
   follows: AccountFollowsStore,
   photos?: PlayerPhotoService,
+  verifyToken: FirebaseTokenVerifier = defaultFirebaseTokenVerifier,
 ): Router {
   const router = Router();
 
@@ -153,10 +161,29 @@ export function createV3Router(
   });
 
   router.post('/auth/google', async (req, res) => {
+    const bodyToken =
+      typeof (req.body as { idToken?: unknown } | undefined)?.idToken === 'string'
+        ? ((req.body as { idToken: string }).idToken).trim()
+        : null;
+    const token = extractBearerToken(req) || bodyToken;
+    if (!token) {
+      res.status(401).json({ error: 'Missing Firebase ID token' });
+      return;
+    }
+
+    let verified;
     try {
-      const { email, name } = (req.body ?? {}) as { email?: string; name?: string };
-      const normalizedEmail = (email ?? 'google.user@goalmate.dev').trim().toLowerCase();
-      const baseUsername = (name ?? normalizedEmail.split('@')[0])
+      verified = await verifyToken(token);
+    } catch (err) {
+      res.status(401).json({
+        error: err instanceof Error ? err.message : 'Invalid Firebase ID token',
+      });
+      return;
+    }
+
+    try {
+      const normalizedEmail = verified.email.trim().toLowerCase();
+      const baseUsername = (verified.name ?? normalizedEmail.split('@')[0])
         .replace(/[^a-zA-Z0-9_]/g, '_')
         .slice(0, 20)
         .toLowerCase();
@@ -164,23 +191,41 @@ export function createV3Router(
         const created = await users.registerUser(
           baseUsername.length >= 3 ? baseUsername : `fan_${baseUsername}`,
           normalizedEmail,
-          `google-oauth-${normalizedEmail}`,
+          `google-oauth-${verified.uid}`,
         );
-        res.json({ user: created, provider: 'google', follows: follows.getFollows(created.id) });
+        res.json({
+          user: { ...created, id: verified.uid },
+          provider: 'google',
+          follows: follows.getFollows(verified.uid),
+        });
       } catch {
-        const existing = await users.loginUser(normalizedEmail, `google-oauth-${normalizedEmail}`);
-        res.json({ user: existing, provider: 'google', follows: follows.getFollows(existing.id) });
+        const existing = await users.loginUser(normalizedEmail, `google-oauth-${verified.uid}`);
+        res.json({
+          user: { ...existing, id: verified.uid },
+          provider: 'google',
+          follows: follows.getFollows(verified.uid),
+        });
       }
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Google sign-in failed' });
     }
   });
 
-  router.get('/account/:userId/follows', (req, res) => {
+  const requireAuth = requireFirebaseAuth(verifyToken);
+
+  router.get('/account/:userId/follows', requireAuth, (req: AuthenticatedRequest, res) => {
+    if (req.firebaseUser?.uid !== req.params.userId) {
+      res.status(403).json({ error: 'Forbidden: cannot access another user follows' });
+      return;
+    }
     res.json(follows.getFollows(req.params.userId));
   });
 
-  router.post('/account/:userId/follows/team', (req, res) => {
+  router.post('/account/:userId/follows/team', requireAuth, (req: AuthenticatedRequest, res) => {
+    if (req.firebaseUser?.uid !== req.params.userId) {
+      res.status(403).json({ error: 'Forbidden: cannot modify another user follows' });
+      return;
+    }
     const body = (req.body ?? {}) as Partial<SavedFollowedTeam>;
     if (!body.teamId || !body.leagueSlug || !body.teamName) {
       res.status(400).json({ error: 'teamId, leagueSlug, and teamName are required' });
@@ -195,7 +240,11 @@ export function createV3Router(
     res.json(updated);
   });
 
-  router.post('/account/:userId/follows/player', (req, res) => {
+  router.post('/account/:userId/follows/player', requireAuth, (req: AuthenticatedRequest, res) => {
+    if (req.firebaseUser?.uid !== req.params.userId) {
+      res.status(403).json({ error: 'Forbidden: cannot modify another user follows' });
+      return;
+    }
     const body = (req.body ?? {}) as Partial<SavedFollowedPlayer>;
     if (!body.playerId || !body.playerName || !body.teamId || !body.leagueSlug) {
       res.status(400).json({ error: 'playerId, playerName, teamId, and leagueSlug are required' });

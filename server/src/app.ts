@@ -23,11 +23,13 @@ import { LiveMatchSimulator } from './simulator/matchSimulator.js';
 import { createMatchEventStream, type IMatchEventStream } from './streaming/eventStream.js';
 import { AccountFollowsStore } from './v3/accountStore.js';
 import { EspnGlobalService } from './v3/espnGlobalService.js';
+import type { FirebaseTokenVerifier } from './v3/firebaseAuth.js';
 import { PlayerPhotoService } from './v3/playerPhotoService.js';
 import { createV3Router } from './v3/routes.js';
 
 export interface AppServerOptions extends Partial<ServerEnv> {
   autoStartStreaming?: boolean;
+  verifyFirebaseToken?: FirebaseTokenVerifier;
 }
 
 export interface AppServerInstance {
@@ -47,7 +49,7 @@ export interface AppServerInstance {
 }
 
 export async function createAppServer(overrides?: AppServerOptions): Promise<AppServerInstance> {
-  const { autoStartStreaming = true, ...envOverrides } = overrides ?? {};
+  const { autoStartStreaming = true, verifyFirebaseToken, ...envOverrides } = overrides ?? {};
   const env: ServerEnv = { ...loadEnv(), ...envOverrides };
 
   const cache = await createCacheAdapter(env.redisUrl);
@@ -233,7 +235,7 @@ export async function createAppServer(overrides?: AppServerOptions): Promise<App
 </html>`);
   });
 
-  app.use('/api/v3', createV3Router(espnGlobal, users, followsStore, playerPhotos));
+  app.use('/api/v3', createV3Router(espnGlobal, users, followsStore, playerPhotos, verifyFirebaseToken));
   app.use('/api', createRestRouter(football));
 
   app.use(
