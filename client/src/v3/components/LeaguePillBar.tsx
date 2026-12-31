@@ -30,10 +30,6 @@ export function LeaguePillBar({
   return (
     <div style={{ position: 'relative' }} ref={wrapRef}>
       <nav className="pb-league-strip" aria-label="Competitions">
-        <Link to="/" className={`pb-league-pill ${!activeSlug ? 'active' : ''}`}>
-          <span>All Matches</span>
-        </Link>
-
         {topLeagues.map((league) => (
           <Link
             key={league.slug}
