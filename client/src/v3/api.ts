@@ -3,6 +3,7 @@ import type {
   GlobalLeague,
   RealClubSummary,
   RealKnockoutBracketResponse,
+  RealLeaguePlayerStatsResponse,
   RealLeagueStandingsResponse,
   RealMatchDetailResponse,
   RealMatchesByDateResponse,
@@ -65,6 +66,13 @@ export const v3Api = {
     const qs = season ? `?season=${season}` : '';
     return getJson<RealKnockoutBracketResponse>(
       `/api/v3/leagues/${encodeURIComponent(slug)}/knockout${qs}`,
+    );
+  },
+
+  getLeaguePlayerStats: (slug: string, season?: number) => {
+    const qs = season ? `?season=${season}` : '';
+    return getJson<RealLeaguePlayerStatsResponse>(
+      `/api/v3/leagues/${encodeURIComponent(slug)}/player-stats${qs}`,
     );
   },
 

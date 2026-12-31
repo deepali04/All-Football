@@ -239,3 +239,30 @@ export interface RealPlayerDetailResponse {
   stats: RealPlayerStatsSummary;
   recentMatches: RealMatchSummaryCard[];
 }
+
+export interface RealLeagueLeaderPlayer {
+  rank: number;
+  playerId: string;
+  playerName: string;
+  headshot?: string;
+  teamId: string;
+  teamName: string;
+  teamLogo: string;
+  value: number;
+  displayValue: string;
+}
+
+export interface RealLeagueStatCategory {
+  name: string;
+  displayName: string;
+  players: RealLeagueLeaderPlayer[];
+}
+
+export interface RealLeaguePlayerStatsResponse {
+  leagueSlug: string;
+  leagueName: string;
+  season: number;
+  seasonDisplay: string;
+  availableSeasons: number[];
+  categories: RealLeagueStatCategory[];
+}

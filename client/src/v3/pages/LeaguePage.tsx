@@ -10,16 +10,17 @@ import type {
   GlobalLeague,
   RealClubSummary,
   RealKnockoutBracketResponse,
+  RealLeaguePlayerStatsResponse,
   RealLeagueStandingsResponse,
   RealMatchSummaryCard,
   RealNewsArticle,
 } from '../types';
 import { KnockoutBracket } from '../components/KnockoutBracket';
 import { LeaguePillBar } from '../components/LeaguePillBar';
-import { LeagueLogo, TeamCrest } from '../components/Logos';
+import { LeagueLogo, PlayerAvatar, TeamCrest } from '../components/Logos';
 import { MatchRow } from '../components/MatchRow';
 
-type LeagueTab = 'table' | 'knockout' | 'matches' | 'teams' | 'news';
+type LeagueTab = 'table' | 'knockout' | 'stats' | 'matches' | 'teams' | 'news';
 const KNOCKOUT_SLUGS = new Set(['uefa.champions', 'uefa.europa', 'fifa.world', 'eng.fa', 'usa.1']);
 
 export function LeaguePage() {
@@ -37,6 +38,9 @@ export function LeaguePage() {
 
   const [knockout, setKnockout] = useState<RealKnockoutBracketResponse | null>(null);
   const [knockoutLoading, setKnockoutLoading] = useState(false);
+
+  const [playerStats, setPlayerStats] = useState<RealLeaguePlayerStatsResponse | null>(null);
+  const [playerStatsLoading, setPlayerStatsLoading] = useState(false);
 
   const [teams, setTeams] = useState<RealClubSummary[]>([]);
   const [teamsLoading, setTeamsLoading] = useState(false);
@@ -159,6 +163,26 @@ export function LeaguePage() {
       cancelled = true;
     };
   }, [slug, tab, selectedSeason, supportsKnockout]);
+
+  useEffect(() => {
+    if (tab !== 'stats') return;
+    let cancelled = false;
+    setPlayerStatsLoading(true);
+    v3Api
+      .getLeaguePlayerStats(slug, selectedSeason)
+      .then((res) => {
+        if (!cancelled) setPlayerStats(res);
+      })
+      .catch(() => {
+        if (!cancelled) setPlayerStats(null);
+      })
+      .finally(() => {
+        if (!cancelled) setPlayerStatsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, tab, selectedSeason]);
 
   useEffect(() => {
     if (tab !== 'news') return;
@@ -292,6 +316,13 @@ export function LeaguePage() {
               )}
               <button
                 type="button"
+                className={`fm-tab ${tab === 'stats' ? 'active' : ''}`}
+                onClick={() => setTab('stats')}
+              >
+                Player Stats
+              </button>
+              <button
+                type="button"
                 className={`fm-tab ${tab === 'matches' ? 'active' : ''}`}
                 onClick={() => setTab('matches')}
               >
@@ -306,6 +337,101 @@ export function LeaguePage() {
               </button>
             </div>
           </div>
+
+          {/* PLAYER STATS TAB */}
+          {tab === 'stats' && (
+            <div>
+              {playerStatsLoading ? (
+                <div className="fm-card fm-card-pad" style={{ color: 'var(--fm-text-muted)', fontSize: 13.5 }}>
+                  Loading {leagueName} player stats leaders...
+                </div>
+              ) : !playerStats || playerStats.categories.length === 0 ? (
+                <div className="fm-card fm-card-pad" style={{ color: 'var(--fm-text-secondary)', fontSize: 13.5 }}>
+                  No player stat leaders available for {leagueName} ({formatSeasonLabel(selectedSeason ?? availableSeasons[0], slug)}). Try selecting a completed season above.
+                </div>
+              ) : (
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
+                    gap: 16,
+                  }}
+                >
+                  {playerStats.categories.map((cat) => (
+                    <div key={cat.name} className="fm-card">
+                      <div className="fm-card-header">
+                        <span style={{ fontWeight: 700, fontSize: 14 }}>{cat.displayName}</span>
+                        <span className="mono" style={{ fontSize: 11.5, color: 'var(--fm-text-muted)' }}>
+                          {playerStats.seasonDisplay}
+                        </span>
+                      </div>
+                      <div>
+                        {cat.players.map((p) => (
+                          <Link
+                            key={`${cat.name}-${p.playerId}-${p.rank}`}
+                            to={`/player/${slug}/${p.teamId}/${p.playerId}`}
+                            style={{
+                              display: 'grid',
+                              gridTemplateColumns: '24px 1fr auto',
+                              alignItems: 'center',
+                              gap: 10,
+                              padding: '9px 14px',
+                              textDecoration: 'none',
+                              color: 'var(--fm-text)',
+                              borderBottom: '1px solid var(--fm-border-subtle)',
+                            }}
+                          >
+                            <span
+                              className="mono"
+                              style={{
+                                fontSize: 12,
+                                fontWeight: 800,
+                                color: p.rank <= 3 ? 'var(--fm-accent)' : 'var(--fm-text-muted)',
+                              }}
+                            >
+                              {p.rank}
+                            </span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+                              <PlayerAvatar src={p.headshot} name={p.playerName} size={28} />
+                              <div style={{ minWidth: 0 }}>
+                                <div
+                                  style={{
+                                    fontSize: 13,
+                                    fontWeight: 600,
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                  }}
+                                >
+                                  {p.playerName}
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: 'var(--fm-text-muted)' }}>
+                                  <TeamCrest logo={p.teamLogo} name={p.teamName} size={13} />
+                                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    {p.teamName}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                            <span
+                              className="mono"
+                              style={{
+                                fontSize: 13.5,
+                                fontWeight: 800,
+                                color: p.rank === 1 ? 'var(--fm-accent)' : 'var(--fm-text)',
+                              }}
+                            >
+                              {p.value}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* KNOCKOUT BRACKET TAB */}
           {tab === 'knockout' && (
