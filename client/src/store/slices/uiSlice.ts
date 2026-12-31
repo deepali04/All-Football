@@ -15,12 +15,16 @@ export interface UiState {
   theme: ThemeMode;
   activeMatchId: string | null;
   selectedLeagueTabId: number;
+  spoilerFree: boolean;
+  revealedMatchIds: string[];
 }
 
 const initialState: UiState = {
   theme: detectInitialTheme(),
   activeMatchId: null,
   selectedLeagueTabId: 39, // Premier League default for Standings view
+  spoilerFree: typeof window !== 'undefined' && window.localStorage.getItem('goalmate-spoiler-free') === 'true',
+  revealedMatchIds: [],
 };
 
 const uiSlice = createSlice({
@@ -40,6 +44,20 @@ const uiSlice = createSlice({
         window.localStorage.setItem(THEME_STORAGE_KEY, next);
       }
     },
+    toggleSpoilerFree(state) {
+      state.spoilerFree = !state.spoilerFree;
+      if (!state.spoilerFree) {
+        state.revealedMatchIds = [];
+      }
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('goalmate-spoiler-free', String(state.spoilerFree));
+      }
+    },
+    revealMatchScore(state, action: PayloadAction<string>) {
+      if (!state.revealedMatchIds.includes(action.payload)) {
+        state.revealedMatchIds.push(action.payload);
+      }
+    },
     openMatchDrawer(state, action: PayloadAction<string>) {
       state.activeMatchId = action.payload;
     },
@@ -55,6 +73,8 @@ const uiSlice = createSlice({
 export const {
   setTheme,
   toggleTheme,
+  toggleSpoilerFree,
+  revealMatchScore,
   openMatchDrawer,
   closeMatchDrawer,
   setSelectedLeagueTab,
