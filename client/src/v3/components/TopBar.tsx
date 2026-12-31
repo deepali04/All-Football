@@ -1,4 +1,4 @@
-import { Activity, ChevronDown, LogOut, Moon, Search, Star, Sun, User } from 'lucide-react';
+import { Activity, ChevronDown, LogOut, Moon, Search, Star, Sun, Trophy, User } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
@@ -217,21 +217,27 @@ export function TopBar() {
         </div>
 
         <nav className="fm-nav" aria-label="Primary navigation">
-          <NavLink to="/" end className={({ isActive }) => `fm-nav-link ${isActive ? 'active' : ''}`}>
-            Matches
-          </NavLink>
           <NavLink to="/news" className={({ isActive }) => `fm-nav-link ${isActive ? 'active' : ''}`}>
             News
           </NavLink>
-          <NavLink to="/predictions" className={({ isActive }) => `fm-nav-link ${isActive ? 'active' : ''}`}>
-            Predictions
-          </NavLink>
-          <NavLink to="/following" className={({ isActive }) => `fm-nav-link ${isActive ? 'active' : ''}`}>
-            Following{followsCount > 0 ? ` (${followsCount})` : ''}
-          </NavLink>
+          {!user && (
+            <NavLink to="/predictions" className={({ isActive }) => `fm-nav-link ${isActive ? 'active' : ''}`}>
+              Predictions
+            </NavLink>
+          )}
         </nav>
 
         <div className="fm-header-right">
+          <Link
+            to="/following"
+            className="fm-pill"
+            style={{ textDecoration: 'none', color: 'var(--fm-text)', gap: 6 }}
+            title="Followed clubs and players"
+          >
+            <Star size={13} color={followsCount > 0 ? 'var(--fm-accent)' : 'currentColor'} fill={followsCount > 0 ? 'var(--fm-accent)' : 'none'} />
+            <span>Following{followsCount > 0 ? ` (${followsCount})` : ''}</span>
+          </Link>
+
           {user ? (
             <div ref={accountMenuRef} style={{ position: 'relative' }}>
               <button
@@ -291,6 +297,19 @@ export function TopBar() {
                       </div>
                     )}
                   </div>
+
+                  <Link
+                    to="/predictions"
+                    role="menuitem"
+                    className="fm-search-item"
+                    style={{ textDecoration: 'none', borderRadius: 9 }}
+                    onClick={() => setAccountMenuOpen(false)}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
+                      <Trophy size={14} />
+                      <span>Predictions</span>
+                    </span>
+                  </Link>
 
                   <Link
                     to="/following"
