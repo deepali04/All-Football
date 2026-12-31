@@ -80,7 +80,7 @@ export function FollowingPageV3() {
   };
 
   return (
-    <div className="fm-page" style={{ maxWidth: 1020, display: 'flex', flexDirection: 'column', gap: 18 }}>
+    <div className="fm-page" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       {/* Account Banner */}
       <div className="fm-card fm-card-pad">
         {user ? (
