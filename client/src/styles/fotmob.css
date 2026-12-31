@@ -1,59 +1,65 @@
-/* GoalMate v3 — FotMob-Inspired Dark & Light Design System */
+/* GoalMate v3 — Pitchside Broadcast Dark & Light Design System */
 
 :root,
 [data-theme='dark'] {
-  --fm-canvas: #000000;
-  --fm-header: #141416;
-  --fm-card: #1b1b1d;
-  --fm-card-elevated: #232326;
-  --fm-hover: #27272b;
-  --fm-input: #252528;
-  --fm-border: #2c2c30;
-  --fm-border-subtle: #242428;
-  --fm-text: #f5f5f7;
-  --fm-text-secondary: #a1a1aa;
-  --fm-text-muted: #71717a;
-  --fm-live: #22c55e;
-  --fm-live-soft: rgba(34, 197, 94, 0.16);
-  --fm-pill-active-bg: #f5f5f7;
-  --fm-pill-active-text: #09090b;
-  --fm-danger: #ef4444;
-  --fm-amber: #f59e0b;
-  --fm-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+  --fm-canvas: #070b12;
+  --fm-canvas-bg: radial-gradient(circle at 14% 0%, rgba(0, 229, 153, 0.08) 0%, transparent 42%), linear-gradient(165deg, #070b12 0%, #0b1420 55%, #071311 100%);
+  --fm-header: rgba(9, 14, 24, 0.88);
+  --fm-card: rgba(16, 24, 38, 0.82);
+  --fm-card-elevated: rgba(24, 35, 54, 0.78);
+  --fm-hover: rgba(255, 255, 255, 0.06);
+  --fm-input: rgba(255, 255, 255, 0.07);
+  --fm-border: rgba(255, 255, 255, 0.12);
+  --fm-border-subtle: rgba(255, 255, 255, 0.075);
+  --fm-text: #f8fafc;
+  --fm-text-secondary: #94a3b8;
+  --fm-text-muted: #64748b;
+  --fm-live: #00e599;
+  --fm-live-text: #04120c;
+  --fm-live-soft: rgba(0, 229, 153, 0.14);
+  --fm-pill-active-bg: #00e599;
+  --fm-pill-active-text: #04120c;
+  --fm-danger: #f43f5e;
+  --fm-amber: #fbbf24;
+  --fm-shadow: 0 18px 42px rgba(2, 6, 14, 0.62);
 }
 
 [data-theme='light'] {
-  --fm-canvas: #f2f3f5;
-  --fm-header: #ffffff;
+  --fm-canvas: #f3f6fa;
+  --fm-canvas-bg: linear-gradient(180deg, #f3f6fa 0%, #edf2f7 100%);
+  --fm-header: rgba(255, 255, 255, 0.92);
   --fm-card: #ffffff;
-  --fm-card-elevated: #f6f7f9;
-  --fm-hover: #f3f4f6;
-  --fm-input: #f0f1f4;
-  --fm-border: #e4e5ea;
-  --fm-border-subtle: #eceef2;
-  --fm-text: #111827;
-  --fm-text-secondary: #4b5563;
-  --fm-text-muted: #6b7280;
-  --fm-live: #15803d;
-  --fm-live-soft: rgba(21, 128, 61, 0.12);
-  --fm-pill-active-bg: #111827;
+  --fm-card-elevated: #f6f8fb;
+  --fm-hover: #eef2f7;
+  --fm-input: #edf1f6;
+  --fm-border: #dce3ec;
+  --fm-border-subtle: #e9eef4;
+  --fm-text: #0f172a;
+  --fm-text-secondary: #475569;
+  --fm-text-muted: #64748b;
+  --fm-live: #059669;
+  --fm-live-text: #ffffff;
+  --fm-live-soft: rgba(5, 150, 105, 0.11);
+  --fm-pill-active-bg: #0f172a;
   --fm-pill-active-text: #ffffff;
-  --fm-danger: #dc2626;
+  --fm-danger: #e11d48;
   --fm-amber: #d97706;
-  --fm-shadow: 0 10px 30px rgba(17, 24, 39, 0.1);
+  --fm-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
 }
 
 body {
-  background: var(--fm-canvas);
+  background: var(--fm-canvas-bg, var(--fm-canvas));
+  background-attachment: fixed;
   color: var(--fm-text);
 }
 
-/* FotMob Top Header */
+/* Top Header */
 .fm-header {
   position: sticky;
   top: 0;
   z-index: 50;
   background: var(--fm-header);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--fm-border-subtle);
 }
 
@@ -253,6 +259,89 @@ body {
   }
 }
 
+/* Pitchside Broadcast Home Layout */
+.pb-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 1020px) {
+  .pb-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pb-league-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 14px;
+  scrollbar-width: none;
+}
+
+.pb-league-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.pb-league-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--fm-border-subtle);
+  background: var(--fm-card);
+  color: var(--fm-text-secondary);
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 130ms ease;
+}
+
+.pb-league-pill:hover {
+  color: var(--fm-text);
+  border-color: var(--fm-border);
+  background: var(--fm-card-elevated);
+}
+
+.pb-league-pill.active {
+  background: var(--fm-pill-active-bg);
+  color: var(--fm-pill-active-text);
+  border-color: var(--fm-pill-active-bg);
+}
+
+.pb-hero-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.pb-hero-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px 17px;
+  border-radius: 16px;
+  background: var(--fm-card);
+  border: 1px solid var(--fm-border);
+  text-decoration: none;
+  color: var(--fm-text);
+  backdrop-filter: blur(10px);
+  transition: transform 130ms ease, border-color 130ms ease, background 130ms ease;
+}
+
+.pb-hero-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--fm-live);
+  background: var(--fm-card-elevated);
+}
+
 /* Cards & Panels */
 .fm-card {
   background: var(--fm-card);
@@ -394,7 +483,7 @@ body {
 
 .fm-pill.primary {
   background: var(--fm-live);
-  color: #ffffff;
+  color: var(--fm-live-text, #ffffff);
   border-color: var(--fm-live);
 }
 
@@ -465,7 +554,7 @@ body {
 
 .fm-status-chip.live {
   background: var(--fm-live);
-  color: #ffffff;
+  color: var(--fm-live-text, #ffffff);
   letter-spacing: 0.03em;
 }
 
@@ -473,7 +562,7 @@ body {
   width: 6px;
   height: 6px;
   border-radius: 999px;
-  background: #ffffff;
+  background: var(--fm-live-text, #ffffff);
   animation: fm-pulse 1.5s ease-in-out infinite;
 }
 

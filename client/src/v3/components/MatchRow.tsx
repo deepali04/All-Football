@@ -1,5 +1,7 @@
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, EyeOff } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { revealMatchScore } from '../../store/slices/uiSlice';
 import { formatKickoffTime, formatShortMatchDate } from '../dateUtils';
 import type { RealMatchSummaryCard } from '../types';
 import { TeamCrest } from './Logos';
@@ -11,9 +13,14 @@ export function MatchRow({
   match: RealMatchSummaryCard;
   showDate?: boolean;
 }) {
+  const dispatch = useAppDispatch();
+  const spoilerFree = useAppSelector((s) => s.ui.spoilerFree);
+  const isRevealed = useAppSelector((s) => s.ui.revealedMatchIds.includes(match.id));
+
   const isLive = match.state === 'in';
   const isFinal = match.state === 'post';
   const isPre = match.state === 'pre';
+  const hideScore = spoilerFree && !isPre && !isRevealed;
 
   const finalBadge =
     match.statusDetail === 'FT' || match.statusDetail === 'Full Time'
@@ -53,7 +60,7 @@ export function MatchRow({
         )}
       </div>
 
-      <div className={`fm-team-cell home ${match.home.winner ? 'winner' : ''}`}>
+      <div className={`fm-team-cell home ${!hideScore && match.home.winner ? 'winner' : ''}`}>
         <span className="fm-team-label">{match.home.shortName || match.home.name}</span>
         <TeamCrest
           logo={match.home.logo}
@@ -66,6 +73,21 @@ export function MatchRow({
       <div className={`fm-score-center mono ${isPre ? 'pre' : ''}`}>
         {isPre ? (
           formatKickoffTime(match.dateIso)
+        ) : hideScore ? (
+          <button
+            type="button"
+            className="fm-pill"
+            style={{ padding: '3px 8px', fontSize: 11 }}
+            title="Tap to reveal score"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              dispatch(revealMatchScore(match.id));
+            }}
+          >
+            <EyeOff size={11} />
+            <span>Reveal</span>
+          </button>
         ) : (
           <span style={isLive ? { color: 'var(--fm-live)' } : undefined}>
             {match.home.score ?? '0'} - {match.away.score ?? '0'}
@@ -73,7 +95,7 @@ export function MatchRow({
         )}
       </div>
 
-      <div className={`fm-team-cell away ${match.away.winner ? 'winner' : ''}`}>
+      <div className={`fm-team-cell away ${!hideScore && match.away.winner ? 'winner' : ''}`}>
         <TeamCrest
           logo={match.away.logo}
           name={match.away.name}
