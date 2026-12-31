@@ -1,8 +1,9 @@
 import { LogIn, LogOut, Star, Trash2, User } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { openAuthModal, signOut } from '../../store/slices/accountSlice';
+import { v3Api } from '../api';
 import {
   signOutFirebase,
   togglePlayerInFirestore,
@@ -55,6 +56,23 @@ export function FollowingPageV3() {
   const user = useAppSelector((s) => s.account.user);
   const follows = useAppSelector((s) => s.account.follows);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [photoMap, setPhotoMap] = useState<Record<string, string | null>>({});
+
+  useEffect(() => {
+    if (follows.players.length === 0) return;
+    let cancelled = false;
+    v3Api
+      .getPlayerPhotos(
+        follows.players.map((pl) => ({ id: pl.playerId, name: pl.playerName })),
+      )
+      .then((res) => {
+        if (!cancelled) setPhotoMap((prev) => ({ ...prev, ...res.photos }));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [follows.players]);
 
   const handleToggleTeam = async (team: SavedFollowedTeam) => {
     if (!user) {
@@ -280,7 +298,7 @@ export function FollowingPageV3() {
                         flex: 1,
                       }}
                     >
-                      <PlayerAvatar name={pl.playerName} size={30} />
+                      <PlayerAvatar src={photoMap[pl.playerId]} name={pl.playerName} size={30} />
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontWeight: 700, fontSize: 13.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {pl.playerName}

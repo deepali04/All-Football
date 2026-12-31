@@ -23,7 +23,7 @@ import {
   toYmd,
 } from '../dateUtils';
 import type { GlobalLeague, RealMatchesByDateResponse } from '../types';
-import { LeaguePillBar } from '../components/LeaguePillBar';
+import { LeagueSidebar } from '../components/LeagueSidebar';
 import { LeagueLogo } from '../components/Logos';
 import { MatchRow } from '../components/MatchRow';
 import { RightRail } from '../components/RightRail';
@@ -156,11 +156,9 @@ export function HomePage() {
 
   return (
     <div className="fm-page">
-      {/* Horizontal Competition Pill Bar */}
-      <LeaguePillBar leagues={leagues} />
-
-      {/* 2-Column Workspace: Schedule + Following & News Rail */}
-      <div className="pb-two-col">
+      {/* 3-Column Layout: Leagues & Following (Left) · Matches (Center) · Followed Players & News (Right) */}
+      <div className="fm-three-col">
+        <LeagueSidebar leagues={leagues} />
         <section style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
           <div className="fm-card">
             <div className="fm-date-bar">
