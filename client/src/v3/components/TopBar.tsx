@@ -1,4 +1,4 @@
-import { LogOut, Moon, Search, Sun, User } from 'lucide-react';
+import { Activity, ChevronDown, LogOut, Moon, Search, Star, Sun, User } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
@@ -22,14 +22,16 @@ export function TopBar() {
   const [results, setResults] = useState<RealSearchResponse | null>(null);
   const [searching, setSearching] = useState(false);
   const [open, setOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const searchWrapRef = useRef<HTMLDivElement>(null);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
-  // Ctrl+K / Cmd+K global search shortcut (FotMob style)
+  // Ctrl+K / Cmd+K global search shortcut
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -38,6 +40,7 @@ export function TopBar() {
         setOpen(true);
       } else if (e.key === 'Escape') {
         setOpen(false);
+        setAccountMenuOpen(false);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -48,6 +51,9 @@ export function TopBar() {
     const onClickOutside = (e: MouseEvent) => {
       if (searchWrapRef.current && !searchWrapRef.current.contains(e.target as Node)) {
         setOpen(false);
+      }
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target as Node)) {
+        setAccountMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', onClickOutside);
@@ -223,58 +229,153 @@ export function TopBar() {
           <NavLink to="/following" className={({ isActive }) => `fm-nav-link ${isActive ? 'active' : ''}`}>
             Following{followsCount > 0 ? ` (${followsCount})` : ''}
           </NavLink>
-          <NavLink to="/stream" className={({ isActive }) => `fm-nav-link ${isActive ? 'active' : ''}`}>
-            Stream Lab
-          </NavLink>
         </nav>
 
         <div className="fm-header-right">
           {user ? (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <Link
-                to="/following"
+            <div ref={accountMenuRef} style={{ position: 'relative' }}>
+              <button
+                type="button"
                 className="fm-pill"
-                style={{ textDecoration: 'none', color: 'var(--fm-text)' }}
-                title={`Signed in as ${user.email}`}
+                style={{ color: 'var(--fm-text)', gap: 7 }}
+                aria-expanded={accountMenuOpen}
+                aria-haspopup="menu"
+                onClick={() => setAccountMenuOpen((v) => !v)}
+                title={user.email}
               >
                 <User size={13} />
                 <span>{user.username}</span>
-              </Link>
-              <button
-                type="button"
-                className="fm-circle-btn"
-                onClick={() => {
-                  void signOutFirebase();
-                  dispatch(signOut());
-                }}
-                title="Sign out"
-                aria-label="Sign out"
-              >
-                <LogOut size={14} />
+                <ChevronDown size={13} style={{ opacity: 0.7 }} />
               </button>
+
+              {accountMenuOpen && (
+                <div
+                  role="menu"
+                  style={{
+                    position: 'absolute',
+                    right: 0,
+                    top: 'calc(100% + 8px)',
+                    width: 230,
+                    background: 'var(--fm-card)',
+                    border: '1px solid var(--fm-border)',
+                    borderRadius: 14,
+                    boxShadow: 'var(--fm-shadow)',
+                    padding: 6,
+                    zIndex: 80,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 2,
+                  }}
+                >
+                  <div
+                    style={{
+                      padding: '8px 10px',
+                      borderBottom: '1px solid var(--fm-border-subtle)',
+                      marginBottom: 4,
+                    }}
+                  >
+                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--fm-text)' }}>
+                      {user.username}
+                    </div>
+                    {user.email && (
+                      <div
+                        style={{
+                          fontSize: 11.5,
+                          color: 'var(--fm-text-muted)',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {user.email}
+                      </div>
+                    )}
+                  </div>
+
+                  <Link
+                    to="/following"
+                    role="menuitem"
+                    className="fm-search-item"
+                    style={{ textDecoration: 'none', borderRadius: 9 }}
+                    onClick={() => setAccountMenuOpen(false)}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
+                      <Star size={14} />
+                      <span>Following{followsCount > 0 ? ` (${followsCount})` : ''}</span>
+                    </span>
+                  </Link>
+
+                  <button
+                    id="theme-toggle-btn"
+                    type="button"
+                    role="menuitem"
+                    className="fm-search-item"
+                    style={{ borderRadius: 9 }}
+                    onClick={() => dispatch(toggleTheme())}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
+                      {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+                      <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+                    </span>
+                  </button>
+
+                  <Link
+                    to="/stream"
+                    role="menuitem"
+                    className="fm-search-item"
+                    style={{ textDecoration: 'none', borderRadius: 9 }}
+                    onClick={() => setAccountMenuOpen(false)}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
+                      <Activity size={14} />
+                      <span>Stream Lab</span>
+                    </span>
+                  </Link>
+
+                  <div style={{ borderTop: '1px solid var(--fm-border-subtle)', marginTop: 4, paddingTop: 4 }}>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="fm-search-item"
+                      style={{ borderRadius: 9, color: 'var(--fm-danger)' }}
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        void signOutFirebase();
+                        dispatch(signOut());
+                      }}
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
+                        <LogOut size={14} />
+                        <span>Sign out</span>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
-            <button
-              id="header-signin-btn"
-              type="button"
-              className="fm-pill active"
-              onClick={() => dispatch(openAuthModal())}
-            >
-              <User size={13} />
-              <span>Sign in</span>
-            </button>
+            <>
+              <button
+                id="header-signin-btn"
+                type="button"
+                className="fm-pill active"
+                onClick={() => dispatch(openAuthModal())}
+              >
+                <User size={13} />
+                <span>Sign in</span>
+              </button>
+              <button
+                id="theme-toggle-btn"
+                type="button"
+                className="fm-circle-btn"
+                onClick={() => dispatch(toggleTheme())}
+                aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+                title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+              >
+                {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+              </button>
+            </>
           )}
-
-          <button
-            id="theme-toggle-btn"
-            type="button"
-            className="fm-circle-btn"
-            onClick={() => dispatch(toggleTheme())}
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-          >
-            {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-          </button>
         </div>
       </div>
     </header>
