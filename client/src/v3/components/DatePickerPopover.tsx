@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface DatePickerPopoverProps {
@@ -52,20 +53,46 @@ export function DatePickerPopover({
   const parsed = parseYmd(selectedYmd);
   const [viewYear, setViewYear] = useState(parsed.year);
   const [viewMonth, setViewMonth] = useState(parsed.month);
+  const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const wrapRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (open) {
       const p = parseYmd(selectedYmd);
       setViewYear(p.year);
       setViewMonth(p.month);
+      if (wrapRef.current) {
+        const rect = wrapRef.current.getBoundingClientRect();
+        const popoverW = 286;
+        const left = Math.max(
+          12,
+          Math.min(window.innerWidth - popoverW - 12, rect.left + rect.width / 2 - popoverW / 2),
+        );
+        setCoords({ top: rect.bottom + 8, left });
+      }
     }
   }, [open, selectedYmd]);
 
   useEffect(() => {
     if (!open) return;
+    const updatePos = () => {
+      if (!wrapRef.current) return;
+      const rect = wrapRef.current.getBoundingClientRect();
+      const popoverW = 286;
+      const left = Math.max(
+        12,
+        Math.min(window.innerWidth - popoverW - 12, rect.left + rect.width / 2 - popoverW / 2),
+      );
+      setCoords({ top: rect.bottom + 8, left });
+    };
     const onMouseDown = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        wrapRef.current &&
+        !wrapRef.current.contains(target) &&
+        (!popoverRef.current || !popoverRef.current.contains(target))
+      ) {
         setOpen(false);
       }
     };
@@ -74,9 +101,13 @@ export function DatePickerPopover({
     };
     document.addEventListener('mousedown', onMouseDown);
     document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('scroll', updatePos, true);
+    window.addEventListener('resize', updatePos);
     return () => {
       document.removeEventListener('mousedown', onMouseDown);
       document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('scroll', updatePos, true);
+      window.removeEventListener('resize', updatePos);
     };
   }, [open]);
 
@@ -148,24 +179,25 @@ export function DatePickerPopover({
         />
       </button>
 
-      {open && (
-        <div
-          role="dialog"
-          aria-label="Choose matchday"
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 8px)',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 60,
-            width: 286,
-            background: 'var(--fm-card-elevated)',
-            border: '1px solid var(--fm-border)',
-            borderRadius: 14,
-            boxShadow: '0 18px 42px rgba(0, 0, 0, 0.55)',
-            padding: 14,
-          }}
-        >
+      {open &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            role="dialog"
+            aria-label="Choose matchday"
+            style={{
+              position: 'fixed',
+              top: coords.top,
+              left: coords.left,
+              zIndex: 200,
+              width: 286,
+              background: 'var(--fm-canvas)',
+              border: '1px solid var(--fm-border)',
+              borderRadius: 14,
+              boxShadow: '0 22px 48px rgba(0, 0, 0, 0.65)',
+              padding: 14,
+            }}
+          >
           <div
             style={{
               display: 'flex',
@@ -278,8 +310,8 @@ export function DatePickerPopover({
               }}
               style={{
                 background: 'var(--fm-live-soft)',
-                color: 'var(--fm-live)',
-                border: '1px solid rgba(16, 185, 129, 0.28)',
+                color: 'var(--fm-accent)',
+                border: '1px solid var(--fm-live)',
                 borderRadius: 8,
                 padding: '4px 12px',
                 fontSize: 12,
@@ -290,8 +322,9 @@ export function DatePickerPopover({
               Today
             </button>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </div>
   );
 }
