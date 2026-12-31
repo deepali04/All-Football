@@ -7,6 +7,7 @@ import {
   type User as FirebaseUser,
 } from 'firebase/auth';
 import {
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -15,10 +16,12 @@ import {
   onSnapshot,
   query,
   setDoc,
+  updateDoc,
   where,
   type Unsubscribe,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
+import type { MatchPrediction, PredictionLeague } from './predictionsScoring';
 import type { SavedFollowedPlayer, SavedFollowedTeam, UserFollowsState } from './types';
 
 const app = initializeApp(firebaseConfig);
@@ -217,5 +220,185 @@ export async function togglePlayerInFirestore(
     return true;
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+function generateInviteCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = 'GM';
+  for (let i = 0; i < 4; i += 1) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return code;
+}
+
+export async function createPredictionLeague(
+  uid: string,
+  userName: string,
+  leagueName: string,
+): Promise<PredictionLeague> {
+  const cleanName = leagueName.trim().slice(0, 80);
+  if (cleanName.length < 2) {
+    throw new Error('League name must be at least 2 characters');
+  }
+  const inviteCode = generateInviteCode();
+  const ref = doc(db, 'prediction_leagues', inviteCode);
+  const payload = {
+    name: cleanName,
+    inviteCode,
+    ownerId: uid,
+    ownerName: userName.slice(0, 80) || 'GoalMate Fan',
+    memberIds: [uid],
+    memberNames: { [uid]: userName.slice(0, 80) || 'GoalMate Fan' },
+    createdAt: new Date().toISOString(),
+  };
+  try {
+    await setDoc(ref, payload);
+    return { id: inviteCode, ...payload };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `prediction_leagues/${inviteCode}`);
+  }
+}
+
+export async function joinPredictionLeague(
+  uid: string,
+  userName: string,
+  rawCode: string,
+): Promise<PredictionLeague> {
+  const inviteCode = rawCode.trim().toUpperCase().slice(0, 16);
+  if (!inviteCode) {
+    throw new Error('Enter an invite code');
+  }
+  const ref = doc(db, 'prediction_leagues', inviteCode);
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      throw new Error(`No league found with code "${inviteCode}"`);
+    }
+    const data = snap.data() as Omit<PredictionLeague, 'id'>;
+    const updatedMemberNames = {
+      ...(data.memberNames ?? {}),
+      [uid]: userName.slice(0, 80) || 'GoalMate Fan',
+    };
+    const updatedMemberIds = data.memberIds.includes(uid)
+      ? data.memberIds
+      : [...data.memberIds, uid];
+
+    await updateDoc(ref, {
+      memberIds: arrayUnion(uid),
+      memberNames: updatedMemberNames,
+    });
+
+    return {
+      id: snap.id,
+      ...data,
+      memberIds: updatedMemberIds,
+      memberNames: updatedMemberNames,
+    };
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith('No league found')) {
+      throw err;
+    }
+    handleFirestoreError(err, OperationType.WRITE, `prediction_leagues/${inviteCode}`);
+  }
+}
+
+export function subscribeToMyPredictionLeagues(
+  uid: string,
+  onChange: (leagues: PredictionLeague[]) => void,
+  onError?: (err: Error) => void,
+): Unsubscribe {
+  const q = query(collection(db, 'prediction_leagues'), where('memberIds', 'array-contains', uid));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: PredictionLeague[] = snap.docs.map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          name: String(data.name ?? ''),
+          inviteCode: String(data.inviteCode ?? d.id),
+          ownerId: String(data.ownerId ?? ''),
+          ownerName: String(data.ownerName ?? ''),
+          memberIds: Array.isArray(data.memberIds) ? data.memberIds.map(String) : [],
+          memberNames: (data.memberNames as Record<string, string>) ?? {},
+          createdAt: String(data.createdAt ?? ''),
+        };
+      });
+      list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      onChange(list);
+    },
+    (err) => {
+      onError?.(err instanceof Error ? err : new Error(String(err)));
+    },
+  );
+}
+
+export function subscribeToLeaguePredictions(
+  leagueId: string,
+  onChange: (predictions: MatchPrediction[]) => void,
+  onError?: (err: Error) => void,
+): Unsubscribe {
+  const q = query(collection(db, 'predictions'), where('leagueId', '==', leagueId));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: MatchPrediction[] = snap.docs.map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          leagueId: String(data.leagueId ?? leagueId),
+          userId: String(data.userId ?? ''),
+          userName: String(data.userName ?? 'GoalMate Fan'),
+          leagueSlug: String(data.leagueSlug ?? ''),
+          eventId: String(data.eventId ?? ''),
+          homeName: String(data.homeName ?? ''),
+          awayName: String(data.awayName ?? ''),
+          homeScore: Number(data.homeScore ?? 0),
+          awayScore: Number(data.awayScore ?? 0),
+          kickoff: String(data.kickoff ?? ''),
+          updatedAt: String(data.updatedAt ?? ''),
+        };
+      });
+      onChange(list);
+    },
+    (err) => {
+      onError?.(err instanceof Error ? err : new Error(String(err)));
+    },
+  );
+}
+
+export async function saveMatchPrediction(input: {
+  leagueId: string;
+  userId: string;
+  userName: string;
+  leagueSlug: string;
+  eventId: string;
+  homeName: string;
+  awayName: string;
+  homeScore: number;
+  awayScore: number;
+  kickoff: string;
+}): Promise<void> {
+  const docId = `${input.leagueId}_${input.userId}_${input.eventId}`;
+  const ref = doc(db, 'predictions', docId);
+  const homeScore = Math.max(0, Math.min(20, Math.round(input.homeScore)));
+  const awayScore = Math.max(0, Math.min(20, Math.round(input.awayScore)));
+  try {
+    await setDoc(ref, {
+      leagueId: input.leagueId.slice(0, 16),
+      userId: input.userId,
+      userName: (input.userName || 'GoalMate Fan').slice(0, 80),
+      leagueSlug: input.leagueSlug.slice(0, 40),
+      eventId: input.eventId.slice(0, 40),
+      homeName: input.homeName.slice(0, 120),
+      awayName: input.awayName.slice(0, 120),
+      homeScore,
+      awayScore,
+      kickoff: (input.kickoff || new Date().toISOString()).slice(0, 64),
+      updatedAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `predictions/${docId}`);
   }
 }
