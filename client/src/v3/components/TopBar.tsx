@@ -217,6 +217,9 @@ export function TopBar() {
           <NavLink to="/news" className={({ isActive }) => `fm-nav-link ${isActive ? 'active' : ''}`}>
             News
           </NavLink>
+          <NavLink to="/predictions" className={({ isActive }) => `fm-nav-link ${isActive ? 'active' : ''}`}>
+            Predictions
+          </NavLink>
           <NavLink to="/following" className={({ isActive }) => `fm-nav-link ${isActive ? 'active' : ''}`}>
             Following{followsCount > 0 ? ` (${followsCount})` : ''}
           </NavLink>

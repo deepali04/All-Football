@@ -82,5 +82,57 @@ service cloud.firestore {
         && isValidFollowedPlayer(request.resource.data);
       allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
     }
+
+    match /prediction_leagues/{leagueId} {
+      allow get: if isAuthenticated();
+      allow list: if isAuthenticated() && request.auth.uid in resource.data.memberIds;
+      allow create: if isAuthenticated()
+        && hasRequiredFields(['name', 'inviteCode', 'ownerId', 'ownerName', 'memberIds', 'memberNames', 'createdAt'])
+        && hasOnlyAllowedFields(['name', 'inviteCode', 'ownerId', 'ownerName', 'memberIds', 'memberNames', 'createdAt'])
+        && isNonEmptyString(request.resource.data.name, 80)
+        && isNonEmptyString(request.resource.data.inviteCode, 16)
+        && request.resource.data.ownerId == request.auth.uid
+        && isNonEmptyString(request.resource.data.ownerName, 80)
+        && request.resource.data.memberIds is list
+        && request.auth.uid in request.resource.data.memberIds
+        && request.resource.data.memberIds.size() <= 50
+        && request.resource.data.memberNames is map
+        && isNonEmptyString(request.resource.data.createdAt, 64);
+      allow update: if isAuthenticated()
+        && areImmutableFieldsUnchanged(['ownerId', 'inviteCode', 'createdAt'])
+        && hasOnlyAllowedFields(['name', 'inviteCode', 'ownerId', 'ownerName', 'memberIds', 'memberNames', 'createdAt'])
+        && isNonEmptyString(request.resource.data.name, 80)
+        && request.resource.data.memberIds is list
+        && request.resource.data.memberIds.size() <= 50
+        && request.auth.uid in request.resource.data.memberIds
+        && request.resource.data.memberNames is map;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /predictions/{predId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && hasRequiredFields(['leagueId', 'userId', 'userName', 'leagueSlug', 'eventId', 'homeName', 'awayName', 'homeScore', 'awayScore', 'kickoff', 'updatedAt'])
+        && hasOnlyAllowedFields(['leagueId', 'userId', 'userName', 'leagueSlug', 'eventId', 'homeName', 'awayName', 'homeScore', 'awayScore', 'kickoff', 'updatedAt'])
+        && request.resource.data.userId == request.auth.uid
+        && isNonEmptyString(request.resource.data.leagueId, 16)
+        && isNonEmptyString(request.resource.data.userName, 80)
+        && isNonEmptyString(request.resource.data.leagueSlug, 40)
+        && isNonEmptyString(request.resource.data.eventId, 40)
+        && isNonEmptyString(request.resource.data.homeName, 120)
+        && isNonEmptyString(request.resource.data.awayName, 120)
+        && request.resource.data.homeScore is int && request.resource.data.homeScore >= 0 && request.resource.data.homeScore <= 20
+        && request.resource.data.awayScore is int && request.resource.data.awayScore >= 0 && request.resource.data.awayScore <= 20
+        && isNonEmptyString(request.resource.data.kickoff, 64)
+        && isNonEmptyString(request.resource.data.updatedAt, 64);
+      allow update: if isAuthenticated()
+        && resource.data.userId == request.auth.uid
+        && areImmutableFieldsUnchanged(['leagueId', 'userId', 'eventId'])
+        && hasOnlyAllowedFields(['leagueId', 'userId', 'userName', 'leagueSlug', 'eventId', 'homeName', 'awayName', 'homeScore', 'awayScore', 'kickoff', 'updatedAt'])
+        && request.resource.data.homeScore is int && request.resource.data.homeScore >= 0 && request.resource.data.homeScore <= 20
+        && request.resource.data.awayScore is int && request.resource.data.awayScore >= 0 && request.resource.data.awayScore <= 20
+        && isNonEmptyString(request.resource.data.updatedAt, 64);
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
   }
 }
