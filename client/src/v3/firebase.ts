@@ -114,7 +114,10 @@ export function subscribeToUserFollows(
   const unsubTeams = onSnapshot(
     teamsQuery,
     (snap) => {
-      currentTeams = snap.docs.map((d) => {
+      const sortedDocs = [...snap.docs].sort((a, b) =>
+        String(a.data().createdAt ?? '').localeCompare(String(b.data().createdAt ?? '')),
+      );
+      currentTeams = sortedDocs.map((d) => {
         const data = d.data();
         return {
           leagueSlug: String(data.leagueSlug ?? ''),
@@ -137,7 +140,10 @@ export function subscribeToUserFollows(
   const unsubPlayers = onSnapshot(
     playersQuery,
     (snap) => {
-      currentPlayers = snap.docs.map((d) => {
+      const sortedDocs = [...snap.docs].sort((a, b) =>
+        String(a.data().createdAt ?? '').localeCompare(String(b.data().createdAt ?? '')),
+      );
+      currentPlayers = sortedDocs.map((d) => {
         const data = d.data();
         return {
           leagueSlug: String(data.leagueSlug ?? ''),

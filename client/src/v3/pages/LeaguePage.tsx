@@ -17,7 +17,7 @@ import type {
   RealNewsArticle,
 } from '../types';
 import { KnockoutBracket } from '../components/KnockoutBracket';
-import { LeaguePillBar } from '../components/LeaguePillBar';
+import { LeagueSidebar } from '../components/LeagueSidebar';
 import { LeagueLogo, PlayerAvatar, TeamCrest } from '../components/Logos';
 import { MatchRow } from '../components/MatchRow';
 
@@ -248,9 +248,15 @@ export function LeaguePage() {
 
   return (
     <div className="fm-page">
-      <LeaguePillBar leagues={leagues} activeSlug={slug} />
+      <div
+        className="fm-league-layout"
+        style={{ display: 'grid', gridTemplateColumns: '245px minmax(0, 1fr)', gap: 18, alignItems: 'start' }}
+      >
+        <div className="fm-desktop-sidebar">
+          <LeagueSidebar leagues={leagues} activeSlug={slug} />
+        </div>
 
-      <section style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+        <section style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
           {/* League Header Card */}
           <div className="fm-card">
             <div
@@ -995,6 +1001,7 @@ export function LeaguePage() {
             </div>
           )}
         </section>
+      </div>
     </div>
   );
 }
