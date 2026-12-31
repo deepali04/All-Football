@@ -1,4 +1,4 @@
-import { ExternalLink, Search, Star } from 'lucide-react';
+import { ExternalLink, Search, Star, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
@@ -12,6 +12,7 @@ import type {
   RealKnockoutBracketResponse,
   RealLeaguePlayerStatsResponse,
   RealLeagueStandingsResponse,
+  RealLeagueStatCategory,
   RealMatchSummaryCard,
   RealNewsArticle,
 } from '../types';
@@ -41,6 +42,7 @@ export function LeaguePage() {
 
   const [playerStats, setPlayerStats] = useState<RealLeaguePlayerStatsResponse | null>(null);
   const [playerStatsLoading, setPlayerStatsLoading] = useState(false);
+  const [activeStatCategory, setActiveStatCategory] = useState<RealLeagueStatCategory | null>(null);
 
   const [teams, setTeams] = useState<RealClubSummary[]>([]);
   const [teamsLoading, setTeamsLoading] = useState(false);
@@ -316,17 +318,17 @@ export function LeaguePage() {
               )}
               <button
                 type="button"
-                className={`fm-tab ${tab === 'stats' ? 'active' : ''}`}
-                onClick={() => setTab('stats')}
-              >
-                Player Stats
-              </button>
-              <button
-                type="button"
                 className={`fm-tab ${tab === 'matches' ? 'active' : ''}`}
                 onClick={() => setTab('matches')}
               >
                 Matches
+              </button>
+              <button
+                type="button"
+                className={`fm-tab ${tab === 'stats' ? 'active' : ''}`}
+                onClick={() => setTab('stats')}
+              >
+                Player Stats
               </button>
               <button
                 type="button"
@@ -357,77 +359,179 @@ export function LeaguePage() {
                     gap: 16,
                   }}
                 >
-                  {playerStats.categories.map((cat) => (
-                    <div key={cat.name} className="fm-card">
-                      <div className="fm-card-header">
-                        <span style={{ fontWeight: 700, fontSize: 14 }}>{cat.displayName}</span>
-                        <span className="mono" style={{ fontSize: 11.5, color: 'var(--fm-text-muted)' }}>
-                          {playerStats.seasonDisplay}
-                        </span>
-                      </div>
-                      <div>
-                        {cat.players.map((p) => (
-                          <Link
-                            key={`${cat.name}-${p.playerId}-${p.rank}`}
-                            to={`/player/${slug}/${p.teamId}/${p.playerId}`}
-                            style={{
-                              display: 'grid',
-                              gridTemplateColumns: '24px 1fr auto',
-                              alignItems: 'center',
-                              gap: 10,
-                              padding: '9px 14px',
-                              textDecoration: 'none',
-                              color: 'var(--fm-text)',
-                              borderBottom: '1px solid var(--fm-border-subtle)',
-                            }}
-                          >
-                            <span
-                              className="mono"
+                  {playerStats.categories.map((cat) => {
+                    const sorted = [...cat.players].sort((a, b) => b.value - a.value || a.rank - b.rank);
+                    const topThree = sorted.slice(0, 3);
+                    return (
+                      <div key={cat.name} className="fm-card" style={{ display: 'flex', flexDirection: 'column' }}>
+                        <div className="fm-card-header">
+                          <span style={{ fontWeight: 700, fontSize: 14 }}>{cat.displayName}</span>
+                          <span className="mono" style={{ fontSize: 11.5, color: 'var(--fm-text-muted)' }}>
+                            {playerStats.seasonDisplay}
+                          </span>
+                        </div>
+                        <div style={{ flex: 1 }}>
+                          {topThree.map((p, idx) => (
+                            <Link
+                              key={`${cat.name}-${p.playerId}-${idx}`}
+                              to={`/player/${slug}/${p.teamId}/${p.playerId}`}
                               style={{
-                                fontSize: 12,
-                                fontWeight: 800,
-                                color: p.rank <= 3 ? 'var(--fm-accent)' : 'var(--fm-text-muted)',
+                                display: 'grid',
+                                gridTemplateColumns: '24px 1fr auto',
+                                alignItems: 'center',
+                                gap: 12,
+                                padding: '11px 16px',
+                                textDecoration: 'none',
+                                color: 'var(--fm-text)',
+                                borderBottom: '1px solid var(--fm-border-subtle)',
                               }}
                             >
-                              {p.rank}
-                            </span>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
-                              <PlayerAvatar src={p.headshot} name={p.playerName} size={28} />
-                              <div style={{ minWidth: 0 }}>
-                                <div
-                                  style={{
-                                    fontSize: 13,
-                                    fontWeight: 600,
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap',
-                                  }}
-                                >
-                                  {p.playerName}
-                                </div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: 'var(--fm-text-muted)' }}>
-                                  <TeamCrest logo={p.teamLogo} name={p.teamName} size={13} />
-                                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                    {p.teamName}
-                                  </span>
+                              <span
+                                className="mono"
+                                style={{
+                                  fontSize: 12,
+                                  fontWeight: 800,
+                                  color: idx === 0 ? 'var(--fm-accent)' : 'var(--fm-text-muted)',
+                                }}
+                              >
+                                {idx + 1}
+                              </span>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                                <PlayerAvatar src={p.headshot} name={p.playerName} size={30} />
+                                <div style={{ minWidth: 0 }}>
+                                  <div
+                                    style={{
+                                      fontSize: 13.5,
+                                      fontWeight: 600,
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                  >
+                                    {p.playerName}
+                                  </div>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: 'var(--fm-text-muted)', marginTop: 2 }}>
+                                    <TeamCrest logo={p.teamLogo} name={p.teamName} size={14} />
+                                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                      {p.teamName}
+                                    </span>
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                            <span
-                              className="mono"
-                              style={{
-                                fontSize: 13.5,
-                                fontWeight: 800,
-                                color: p.rank === 1 ? 'var(--fm-accent)' : 'var(--fm-text)',
-                              }}
+                              <span
+                                className="mono"
+                                style={{
+                                  fontSize: 14,
+                                  fontWeight: 800,
+                                  color: idx === 0 ? 'var(--fm-accent)' : 'var(--fm-text)',
+                                }}
+                              >
+                                {p.value}
+                              </span>
+                            </Link>
+                          ))}
+                        </div>
+                        {sorted.length > 3 && (
+                          <div style={{ padding: '10px 16px', borderTop: '1px solid var(--fm-border-subtle)', textAlign: 'right' }}>
+                            <button
+                              type="button"
+                              className="fm-pill"
+                              onClick={() => setActiveStatCategory({ ...cat, players: sorted })}
                             >
-                              {p.value}
-                            </span>
-                          </Link>
-                        ))}
+                              View all ({sorted.length}) ›
+                            </button>
+                          </div>
+                        )}
                       </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {activeStatCategory && (
+                <div
+                  className="fm-modal-backdrop"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="stat-modal-title"
+                  onClick={() => setActiveStatCategory(null)}
+                >
+                  <div
+                    className="fm-modal"
+                    style={{ maxWidth: 520, maxHeight: '80vh', display: 'flex', flexDirection: 'column', padding: 0, overflow: 'hidden' }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="fm-card-header">
+                      <div>
+                        <h3 id="stat-modal-title" style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>
+                          {activeStatCategory.displayName}
+                        </h3>
+                        <span style={{ fontSize: 12, color: 'var(--fm-text-muted)' }}>
+                          {leagueName} · {playerStats?.seasonDisplay}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="fm-circle-btn"
+                        aria-label="Close leaderboard modal"
+                        onClick={() => setActiveStatCategory(null)}
+                      >
+                        <X size={16} />
+                      </button>
                     </div>
-                  ))}
+                    <div style={{ overflowY: 'auto' }}>
+                      {activeStatCategory.players.map((p, idx) => (
+                        <Link
+                          key={`modal-${activeStatCategory.name}-${p.playerId}-${idx}`}
+                          to={`/player/${slug}/${p.teamId}/${p.playerId}`}
+                          onClick={() => setActiveStatCategory(null)}
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: '28px 1fr auto',
+                            alignItems: 'center',
+                            gap: 12,
+                            padding: '11px 18px',
+                            textDecoration: 'none',
+                            color: 'var(--fm-text)',
+                            borderBottom: '1px solid var(--fm-border-subtle)',
+                          }}
+                        >
+                          <span
+                            className="mono"
+                            style={{
+                              fontSize: 12.5,
+                              fontWeight: 800,
+                              color: idx < 3 ? 'var(--fm-accent)' : 'var(--fm-text-muted)',
+                            }}
+                          >
+                            {idx + 1}
+                          </span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                            <PlayerAvatar src={p.headshot} name={p.playerName} size={32} />
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontSize: 13.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {p.playerName}
+                              </div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: 'var(--fm-text-muted)', marginTop: 2 }}>
+                                <TeamCrest logo={p.teamLogo} name={p.teamName} size={14} />
+                                <span>{p.teamName}</span>
+                              </div>
+                            </div>
+                          </div>
+                          <span
+                            className="mono"
+                            style={{
+                              fontSize: 14.5,
+                              fontWeight: 800,
+                              color: idx === 0 ? 'var(--fm-accent)' : 'var(--fm-text)',
+                            }}
+                          >
+                            {p.value}
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               )}
             </div>

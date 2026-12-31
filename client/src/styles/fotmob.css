@@ -358,6 +358,16 @@ body {
   padding: 16px 18px;
 }
 
+.fm-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--fm-border-subtle);
+  background: var(--fm-card-elevated);
+}
+
 .fm-card-title {
   font-size: 15px;
   font-weight: 700;

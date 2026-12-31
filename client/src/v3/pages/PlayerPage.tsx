@@ -102,7 +102,7 @@ export function PlayerPage() {
 
   if (loading) {
     return (
-      <div className="fm-page" style={{ maxWidth: 980 }}>
+      <div className="fm-page">
         <div className="fm-card fm-card-pad" style={{ color: 'var(--fm-text-muted)' }}>
           Loading player profile and league statistics...
         </div>
@@ -112,7 +112,7 @@ export function PlayerPage() {
 
   if (error || !data) {
     return (
-      <div className="fm-page" style={{ maxWidth: 980 }}>
+      <div className="fm-page">
         <div className="fm-card fm-card-pad">
           <div style={{ fontWeight: 700, marginBottom: 10 }}>{error ?? 'Player not found'}</div>
           <Link to={`/team/${slug}/${teamId}`} className="fm-pill" style={{ textDecoration: 'none' }}>
@@ -127,7 +127,7 @@ export function PlayerPage() {
   const isKeeper = player.positionGroup === 'Goalkeepers';
 
   return (
-    <div className="fm-page" style={{ maxWidth: 980, display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div className="fm-page" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
         <Link
           to={`/team/${slug}/${club.id}`}

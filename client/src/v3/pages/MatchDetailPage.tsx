@@ -218,7 +218,7 @@ export function MatchDetailPage() {
   };
 
   return (
-    <div className="fm-page" style={{ maxWidth: 980, display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div className="fm-page" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
         <Link
           to="/"

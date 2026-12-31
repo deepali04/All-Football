@@ -244,7 +244,7 @@ export function PredictionsPage() {
   };
 
   return (
-    <div className="fm-shell">
+    <div className="fm-page">
       <div style={{ marginBottom: 16 }}>
         <div
           style={{
