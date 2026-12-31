@@ -1,9 +1,35 @@
+import { createSign, generateKeyPairSync } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createAppServer, type AppServerInstance } from '../src/app.js';
 import { InMemoryCacheAdapter } from '../src/infrastructure/cache.js';
 import { AccountFollowsStore } from '../src/v3/accountStore.js';
+import { createFirebaseTokenVerifier } from '../src/v3/firebaseAuth.js';
 import { GLOBAL_LEAGUES, GLOBAL_LEAGUE_MAP } from '../src/v3/leagues.js';
 import { isMatchingFootballer, PlayerPhotoService } from '../src/v3/playerPhotoService.js';
+
+function base64Url(input: Buffer | string): string {
+  return Buffer.from(input)
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}
+
+const { privateKey: testPrivateKey, publicKey: testPublicKey } = generateKeyPairSync('rsa', {
+  modulusLength: 2048,
+  publicKeyEncoding: { type: 'spki', format: 'pem' },
+  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+});
+
+function signTestFirebaseJwt(claims: Record<string, unknown>, kid = 'test-key-1'): string {
+  const header = base64Url(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid }));
+  const payload = base64Url(JSON.stringify(claims));
+  const signer = createSign('RSA-SHA256');
+  signer.update(`${header}.${payload}`);
+  signer.end();
+  const signature = base64Url(signer.sign(testPrivateKey));
+  return `${header}.${payload}.${signature}`;
+}
 
 describe('GoalMate v3 Global Registry & Account Store', () => {
   it('registers 16 global leagues including MLS with official light & dark logos and multi-year seasons', () => {
@@ -66,6 +92,9 @@ describe('GoalMate v3 REST API Integration', () => {
       redisUrl: '',
       mongodbUri: '',
       kafkaBrokers: [],
+      verifyFirebaseToken: createFirebaseTokenVerifier('charismatic-airway-74flp', async () => ({
+        'test-key-1': testPublicKey,
+      })),
     });
     const started = await instance.start(0);
     baseUrl = started.url;
@@ -84,11 +113,34 @@ describe('GoalMate v3 REST API Integration', () => {
     expect(body.leagues.some((l) => l.slug === 'eng.1')).toBe(true);
   });
 
-  it('supports Google sign-in, email auth, and saved club/player follows', async () => {
+  it('enforces Firebase ID token verification on Google sign-in and account follows', async () => {
+    // Reject spoofed raw email without a Firebase ID token
+    const spoofRes = await fetch(`${baseUrl}/api/v3/auth/google`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'victim@gmail.com', name: 'victim' }),
+    });
+    expect(spoofRes.status).toBe(401);
+
+    // Reject unauthenticated follows read
+    const unauthFollowsRes = await fetch(`${baseUrl}/api/v3/account/uid-mls-1/follows`);
+    expect(unauthFollowsRes.status).toBe(401);
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    const idToken = signTestFirebaseJwt({
+      aud: 'charismatic-airway-74flp',
+      iss: 'https://securetoken.google.com/charismatic-airway-74flp',
+      sub: 'uid-mls-1',
+      email: 'mls.fan@gmail.com',
+      name: 'mls_fan',
+      iat: nowSec - 10,
+      exp: nowSec + 3600,
+    });
+
     const googleRes = await fetch(`${baseUrl}/api/v3/auth/google`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'mls.fan@gmail.com', name: 'mls_fan' }),
+      body: JSON.stringify({ idToken }),
     });
     expect(googleRes.status).toBe(200);
     const googleData = (await googleRes.json()) as {
@@ -97,11 +149,21 @@ describe('GoalMate v3 REST API Integration', () => {
       follows: { teams: unknown[]; players: unknown[] };
     };
     expect(googleData.provider).toBe('google');
+    expect(googleData.user.id).toBe('uid-mls-1');
     expect(googleData.user.email).toBe('mls.fan@gmail.com');
+
+    // Reject cross-user access (403)
+    const crossUserRes = await fetch(`${baseUrl}/api/v3/account/other-uid/follows`, {
+      headers: { Authorization: `Bearer ${idToken}` },
+    });
+    expect(crossUserRes.status).toBe(403);
 
     const followTeamRes = await fetch(`${baseUrl}/api/v3/account/${googleData.user.id}/follows/team`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
       body: JSON.stringify({
         leagueSlug: 'usa.1',
         teamId: '20232',
@@ -116,7 +178,9 @@ describe('GoalMate v3 REST API Integration', () => {
     expect(followsAfter.teams).toHaveLength(1);
     expect(followsAfter.teams[0].teamName).toBe('Inter Miami CF');
 
-    const fetchFollowsRes = await fetch(`${baseUrl}/api/v3/account/${googleData.user.id}/follows`);
+    const fetchFollowsRes = await fetch(`${baseUrl}/api/v3/account/${googleData.user.id}/follows`, {
+      headers: { Authorization: `Bearer ${idToken}` },
+    });
     expect(fetchFollowsRes.status).toBe(200);
     const persisted = (await fetchFollowsRes.json()) as {
       teams: Array<{ teamId: string }>;
