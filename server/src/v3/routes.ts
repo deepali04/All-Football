@@ -68,6 +68,15 @@ export function createV3Router(
     res.json(data);
   });
 
+  router.get('/leagues/:slug/player-stats', async (req, res) => {
+    const seasonRaw = req.query.season ? Number(req.query.season) : undefined;
+    const data = await espn.getLeaguePlayerStats(
+      req.params.slug,
+      seasonRaw && Number.isFinite(seasonRaw) ? seasonRaw : undefined,
+    );
+    res.json(data);
+  });
+
   router.get('/leagues/:slug/teams', async (req, res) => {
     const teams = await espn.getLeagueTeams(req.params.slug);
     res.json({ leagueSlug: req.params.slug, count: teams.length, teams });

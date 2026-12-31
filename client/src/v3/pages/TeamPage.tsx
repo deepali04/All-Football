@@ -28,7 +28,8 @@ export function TeamPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [tab, setTab] = useState<'matches' | 'squad'>('matches');
+  const [tab, setTab] = useState<'matches' | 'squad' | 'stats'>('matches');
+  const [statSort, setStatSort] = useState<'goals' | 'assists' | 'contrib' | 'appearances' | 'yellowCards'>('goals');
   const [playerQuery, setPlayerQuery] = useState('');
   const [positionFilter, setPositionFilter] = useState<string>('All');
   const [scheduleFilter, setScheduleFilter] = useState<'all' | 'results' | 'upcoming'>('all');
@@ -275,8 +276,185 @@ export function TeamPage() {
           >
             Squad ({detail.roster.length})
           </button>
+          <button
+            type="button"
+            className={`fm-tab ${tab === 'stats' ? 'active' : ''}`}
+            onClick={() => setTab('stats')}
+          >
+            Player Stats
+          </button>
         </div>
       </div>
+
+      {/* PLAYER STATS TAB */}
+      {tab === 'stats' && (() => {
+        const roster = detail.roster;
+        const topScorer = [...roster].sort((a, b) => b.goals - a.goals || b.assists - a.assists)[0];
+        const topAssist = [...roster].sort((a, b) => b.assists - a.assists || b.goals - a.goals)[0];
+        const topApps = [...roster].sort((a, b) => b.appearances - a.appearances || b.goals - a.goals)[0];
+        const topCards = [...roster].sort((a, b) => (b.yellowCards + b.redCards * 2) - (a.yellowCards + a.redCards * 2))[0];
+
+        const leaders = [
+          { label: 'Top Scorer', player: topScorer, metric: topScorer ? `${topScorer.goals} G` : '—' },
+          { label: 'Most Assists', player: topAssist, metric: topAssist ? `${topAssist.assists} A` : '—' },
+          { label: 'Most Appearances', player: topApps, metric: topApps ? `${topApps.appearances} Apps` : '—' },
+          { label: 'Discipline (YC/RC)', player: topCards, metric: topCards ? `${topCards.yellowCards}Y / ${topCards.redCards}R` : '—' },
+        ];
+
+        const sorted = [...roster].sort((a, b) => {
+          if (statSort === 'goals') return b.goals - a.goals || b.assists - a.assists || b.appearances - a.appearances;
+          if (statSort === 'assists') return b.assists - a.assists || b.goals - a.goals || b.appearances - a.appearances;
+          if (statSort === 'contrib') return (b.goals + b.assists) - (a.goals + a.assists) || b.goals - a.goals;
+          if (statSort === 'appearances') return b.appearances - a.appearances || b.goals - a.goals;
+          return (b.yellowCards + b.redCards * 2) - (a.yellowCards + a.redCards * 2);
+        });
+
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            {roster.length === 0 ? (
+              <div className="fm-card fm-card-pad" style={{ color: 'var(--fm-text-secondary)' }}>
+                Player statistics are currently unavailable for this club.
+              </div>
+            ) : (
+              <>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                    gap: 12,
+                  }}
+                >
+                  {leaders.map((card) =>
+                    card.player ? (
+                      <Link
+                        key={card.label}
+                        to={`/player/${slug}/${detail.club.id}/${card.player.id}`}
+                        className="fm-card"
+                        style={{
+                          padding: 14,
+                          textDecoration: 'none',
+                          color: 'var(--fm-text)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 12,
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                          <PlayerAvatar
+                            src={card.player.headshot || photoMap[card.player.id]}
+                            name={card.player.fullName}
+                            size={38}
+                          />
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--fm-text-muted)' }}>
+                              {card.label}
+                            </div>
+                            <div style={{ fontSize: 13.5, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {card.player.fullName}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="mono" style={{ fontSize: 15, fontWeight: 800, color: 'var(--fm-accent)', flexShrink: 0 }}>
+                          {card.metric}
+                        </span>
+                      </Link>
+                    ) : null,
+                  )}
+                </div>
+
+                <div className="fm-card">
+                  <div className="fm-card-header" style={{ flexWrap: 'wrap', gap: 10 }}>
+                    <span style={{ fontWeight: 700, fontSize: 14.5 }}>Squad Stat Leaders</span>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {(
+                        [
+                          ['goals', 'Goals'],
+                          ['assists', 'Assists'],
+                          ['contrib', 'G+A'],
+                          ['appearances', 'Apps'],
+                          ['yellowCards', 'Cards'],
+                        ] as const
+                      ).map(([key, label]) => (
+                        <button
+                          key={key}
+                          type="button"
+                          className={`fm-pill ${statSort === key ? 'active' : ''}`}
+                          onClick={() => setStatSort(key)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div style={{ overflowX: 'auto' }}>
+                    <table className="fm-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: 40 }}>#</th>
+                          <th>Player</th>
+                          <th>Pos</th>
+                          <th className="num">Apps</th>
+                          <th className="num">Goals</th>
+                          <th className="num">Assists</th>
+                          <th className="num">G+A</th>
+                          <th className="num">YC</th>
+                          <th className="num">RC</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {sorted.map((p, idx) => (
+                          <tr key={p.id}>
+                            <td className="mono" style={{ color: 'var(--fm-text-muted)', fontWeight: 700 }}>
+                              {idx + 1}
+                            </td>
+                            <td style={{ fontWeight: 600 }}>
+                              <Link
+                                to={`/player/${slug}/${detail.club.id}/${p.id}`}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 9,
+                                  textDecoration: 'none',
+                                  color: 'var(--fm-text)',
+                                }}
+                              >
+                                <PlayerAvatar
+                                  src={p.headshot || photoMap[p.id]}
+                                  name={p.fullName}
+                                  size={28}
+                                />
+                                <span>{p.fullName}</span>
+                              </Link>
+                            </td>
+                            <td style={{ color: 'var(--fm-text-secondary)' }}>{p.position}</td>
+                            <td className="num mono">{p.appearances}</td>
+                            <td className="num mono" style={{ fontWeight: p.goals > 0 ? 800 : 400, color: p.goals > 0 ? 'var(--fm-accent)' : 'inherit' }}>
+                              {p.goals}
+                            </td>
+                            <td className="num mono" style={{ fontWeight: p.assists > 0 ? 700 : 400 }}>
+                              {p.assists}
+                            </td>
+                            <td className="num mono" style={{ fontWeight: 700 }}>
+                              {p.goals + p.assists}
+                            </td>
+                            <td className="num mono" style={{ color: p.yellowCards > 0 ? 'var(--fm-amber)' : 'var(--fm-text-muted)' }}>
+                              {p.yellowCards}
+                            </td>
+                            <td className="num mono" style={{ color: p.redCards > 0 ? 'var(--fm-danger)' : 'var(--fm-text-muted)' }}>
+                              {p.redCards}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        );
+      })()}
 
       {/* SQUAD TAB */}
       {tab === 'squad' && (

@@ -6,8 +6,11 @@ import type {
   KnockoutTie,
   RealClubSummary,
   RealKnockoutBracketResponse,
+  RealLeagueLeaderPlayer,
   RealLeagueMatchesGroup,
+  RealLeaguePlayerStatsResponse,
   RealLeagueStandingsResponse,
+  RealLeagueStatCategory,
   RealLineupEntry,
   RealMatchDetailResponse,
   RealMatchStatRow,
@@ -1170,6 +1173,181 @@ export class EspnGlobalService {
       stats,
       recentMatches,
     };
+    await this.cache.set(cacheKey, result, 600);
+    return result;
+  }
+
+  /**
+   * Fetch League Player Stats leaders (Goals, Assists, Shots on Target, Passes, Saves, Cards).
+   */
+  async getLeaguePlayerStats(
+    leagueSlug: string,
+    season?: number,
+  ): Promise<RealLeaguePlayerStatsResponse> {
+    const config = GLOBAL_LEAGUE_MAP.get(leagueSlug);
+    const availableSeasons = config?.availableSeasons ?? [2025, 2024, 2023];
+    const requestedSeason = season ?? availableSeasons[0] ?? 2025;
+
+    const cacheKey = `v3:league-player-stats:${leagueSlug}:${requestedSeason}`;
+    const cached = await this.cache.get<RealLeaguePlayerStatsResponse>(cacheKey);
+    if (cached) return cached;
+
+    const WANT_CATEGORIES: Array<{ keys: string[]; displayName: string }> = [
+      { keys: ['goalsLeaders', 'goals'], displayName: 'Top Scorers' },
+      { keys: ['assistsLeaders', 'assists'], displayName: 'Top Assists' },
+      { keys: ['shotsOnTarget'], displayName: 'Shots on Target' },
+      { keys: ['accuratePasses'], displayName: 'Accurate Passes' },
+      { keys: ['saves'], displayName: 'Goalkeeper Saves' },
+      { keys: ['yellowCards'], displayName: 'Yellow Cards' },
+      { keys: ['redCards'], displayName: 'Red Cards' },
+    ];
+
+    interface RawLeaderItem {
+      displayValue?: string;
+      shortDisplayValue?: string;
+      value?: number;
+      athlete?: { $ref?: string };
+      team?: { $ref?: string };
+    }
+    interface RawLeaderCategory {
+      name?: string;
+      displayName?: string;
+      leaders?: RawLeaderItem[];
+    }
+
+    let usedSeason = requestedSeason;
+    let rawCategories: RawLeaderCategory[] = [];
+
+    for (const candidateSeason of [requestedSeason, requestedSeason - 1]) {
+      try {
+        const res = await axios.get<{ categories?: RawLeaderCategory[] }>(
+          `https://sports.core.api.espn.com/v2/sports/soccer/leagues/${encodeURIComponent(leagueSlug)}/seasons/${candidateSeason}/types/1/leaders?limit=8`,
+          { timeout: 10000, headers: HTTP_HEADERS },
+        );
+        if (Array.isArray(res.data?.categories) && res.data.categories.length > 0) {
+          usedSeason = candidateSeason;
+          rawCategories = res.data.categories;
+          break;
+        }
+      } catch {
+        // try previous season
+      }
+    }
+
+    const pickedCategories: Array<{ name: string; displayName: string; items: RawLeaderItem[] }> = [];
+    for (const want of WANT_CATEGORIES) {
+      const found = rawCategories.find(
+        (c) => c.name && want.keys.includes(c.name) && (c.leaders?.length ?? 0) > 0,
+      );
+      if (found?.leaders?.length) {
+        pickedCategories.push({
+          name: want.keys[0],
+          displayName: want.displayName,
+          items: found.leaders.slice(0, 8),
+        });
+      }
+    }
+
+    const athleteUrls = new Set<string>();
+    const teamUrls = new Set<string>();
+    for (const cat of pickedCategories) {
+      for (const item of cat.items) {
+        if (item.athlete?.$ref) athleteUrls.add(item.athlete.$ref.replace(/^http:\/\//, 'https://'));
+        if (item.team?.$ref) teamUrls.add(item.team.$ref.replace(/^http:\/\//, 'https://'));
+      }
+    }
+
+    const athleteMap = new Map<string, { id: string; name: string; headshot?: string }>();
+    const teamMap = new Map<string, { id: string; name: string; logo: string }>();
+
+    await Promise.all([
+      Promise.allSettled(
+        Array.from(athleteUrls).map(async (url) => {
+          const res = await axios.get<{
+            id?: string;
+            displayName?: string;
+            fullName?: string;
+            headshot?: { href?: string };
+          }>(url, { timeout: 6000, headers: HTTP_HEADERS });
+          const id = String(res.data?.id ?? '');
+          if (id) {
+            athleteMap.set(url, {
+              id,
+              name: res.data.displayName || res.data.fullName || 'Unknown Player',
+              headshot: res.data.headshot?.href,
+            });
+          }
+        }),
+      ),
+      Promise.allSettled(
+        Array.from(teamUrls).map(async (url) => {
+          const res = await axios.get<{
+            id?: string;
+            displayName?: string;
+            shortDisplayName?: string;
+            logos?: Array<{ href?: string }>;
+          }>(url, { timeout: 6000, headers: HTTP_HEADERS });
+          const id = String(res.data?.id ?? '');
+          if (id) {
+            teamMap.set(url, {
+              id,
+              name: res.data.shortDisplayName || res.data.displayName || 'Club',
+              logo: resolveTeamLogo(res.data.logos?.[0]?.href, id),
+            });
+          }
+        }),
+      ),
+    ]);
+
+    const extractIdFromRef = (ref?: string): string => {
+      if (!ref) return '';
+      const m = ref.match(/\/(\d+)(?:\?|$)/);
+      return m ? m[1] : '';
+    };
+
+    const categories: RealLeagueStatCategory[] = pickedCategories.map((cat) => {
+      const players: RealLeagueLeaderPlayer[] = cat.items.map((item, idx) => {
+        const aUrl = item.athlete?.$ref?.replace(/^http:\/\//, 'https://') ?? '';
+        const tUrl = item.team?.$ref?.replace(/^http:\/\//, 'https://') ?? '';
+        const aInfo = athleteMap.get(aUrl);
+        const tInfo = teamMap.get(tUrl);
+        const playerId = aInfo?.id || extractIdFromRef(aUrl);
+        const teamId = tInfo?.id || extractIdFromRef(tUrl);
+        const numericVal = Number(item.value ?? 0);
+        return {
+          rank: idx + 1,
+          playerId,
+          playerName: aInfo?.name ?? `Player #${playerId || idx + 1}`,
+          headshot: aInfo?.headshot,
+          teamId,
+          teamName: tInfo?.name ?? 'Club',
+          teamLogo: tInfo?.logo || (teamId ? resolveTeamLogo(null, teamId) : ''),
+          value: Number.isFinite(numericVal) ? numericVal : 0,
+          displayValue: String(
+            item.shortDisplayValue && item.shortDisplayValue.length <= 24
+              ? item.shortDisplayValue
+              : (item.value ?? 0),
+          ),
+        };
+      });
+      return {
+        name: cat.name,
+        displayName: cat.displayName,
+        players,
+      };
+    });
+
+    const result: RealLeaguePlayerStatsResponse = {
+      leagueSlug,
+      leagueName: config?.name ?? leagueSlug,
+      season: usedSeason,
+      seasonDisplay: ['usa.1', 'fifa.world', 'bra.1'].includes(leagueSlug)
+        ? String(usedSeason)
+        : `${usedSeason}/${String(usedSeason + 1).slice(-2)}`,
+      availableSeasons,
+      categories,
+    };
+
     await this.cache.set(cacheKey, result, 600);
     return result;
   }
