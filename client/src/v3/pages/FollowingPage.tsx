@@ -158,210 +158,229 @@ export function FollowingPageV3() {
         )}
       </div>
 
-      {/* Followed Clubs */}
-      <section className="fm-card fm-card-pad">
-        <h2 style={{ margin: '0 0 14px', fontSize: 16, fontWeight: 700 }}>
-          Followed Clubs ({follows.teams.length})
-        </h2>
-
-        {follows.teams.length === 0 ? (
-          <p style={{ margin: 0, fontSize: 13.5, color: 'var(--fm-text-secondary)' }}>
-            You are not following any clubs yet. Pick from popular clubs below or browse any league.
-          </p>
-        ) : (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))',
-              gap: 12,
-            }}
-          >
-            {follows.teams.map((team) => (
-              <div
-                key={`${team.leagueSlug}-${team.teamId}`}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 10,
-                  padding: '12px 14px',
-                  borderRadius: 12,
-                  background: 'var(--fm-card-elevated)',
-                  border: '1px solid var(--fm-border-subtle)',
-                }}
-              >
-                <Link
-                  to={`/team/${team.leagueSlug}/${team.teamId}`}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 11,
-                    textDecoration: 'none',
-                    color: 'var(--fm-text)',
-                    fontWeight: 700,
-                    fontSize: 14,
-                  }}
-                >
-                  <TeamCrest logo={team.teamLogo} name={team.teamName} size={32} />
-                  <span>{team.teamName}</span>
-                </Link>
-
-                <button
-                  type="button"
-                  className="fm-circle-btn"
-                  style={{ width: 30, height: 30 }}
-                  disabled={busyId === team.teamId}
-                  onClick={() => handleToggleTeam(team)}
-                  aria-label={`Unfollow ${team.teamName}`}
-                  title="Unfollow"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            ))}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+          gap: 16,
+          alignItems: 'start',
+        }}
+      >
+        {/* Followed Clubs */}
+        <section className="fm-card">
+          <div className="fm-card-header">
+            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>
+              Followed Clubs
+            </h2>
+            <span className="mono" style={{ fontSize: 12, color: 'var(--fm-text-muted)' }}>
+              {follows.teams.length}
+            </span>
           </div>
-        )}
-      </section>
 
-      {/* Followed Players */}
-      <section className="fm-card fm-card-pad">
-        <h2 style={{ margin: '0 0 14px', fontSize: 16, fontWeight: 700 }}>
-          Followed Players ({follows.players.length})
-        </h2>
-
-        {follows.players.length === 0 ? (
-          <p style={{ margin: 0, fontSize: 13.5, color: 'var(--fm-text-secondary)' }}>
-            Open any club squad (for example Inter Miami CF or Arsenal) and star players to track them here.
-          </p>
-        ) : (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
-              gap: 12,
-            }}
-          >
-            {follows.players.map((pl) => (
-              <div
-                key={pl.playerId}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 10,
-                  padding: '12px 14px',
-                  borderRadius: 12,
-                  background: 'var(--fm-card-elevated)',
-                  border: '1px solid var(--fm-border-subtle)',
-                }}
-              >
-                <Link
-                  to={`/player/${pl.leagueSlug}/${pl.teamId}/${pl.playerId}`}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    textDecoration: 'none',
-                    color: 'var(--fm-text)',
-                  }}
-                >
-                  <PlayerAvatar name={pl.playerName} size={32} />
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: 14 }}>{pl.playerName}</div>
-                    <div style={{ fontSize: 12, color: 'var(--fm-text-secondary)' }}>
-                      {pl.teamName} · {pl.position}
-                    </div>
-                  </div>
-                </Link>
-
-                <button
-                  type="button"
-                  className="fm-circle-btn"
-                  style={{ width: 30, height: 30 }}
-                  disabled={busyId === pl.playerId}
-                  onClick={() => handleRemovePlayer(pl)}
-                  aria-label={`Unfollow ${pl.playerName}`}
-                  title="Unfollow"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Popular Clubs Quick Follow */}
-      <section className="fm-card fm-card-pad">
-        <h2 style={{ margin: '0 0 12px', fontSize: 16, fontWeight: 700 }}>
-          Popular Clubs (MLS &amp; Europe)
-        </h2>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(265px, 1fr))',
-            gap: 12,
-          }}
-        >
-          {QUICK_CLUBS.map((club) => {
-            const followed = follows.teams.some(
-              (t) => t.leagueSlug === club.leagueSlug && t.teamId === club.teamId,
-            );
-            return (
-              <div
-                key={club.teamId}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 10,
-                  padding: '12px 14px',
-                  borderRadius: 12,
-                  background: 'var(--fm-card-elevated)',
-                  border: '1px solid var(--fm-border-subtle)',
-                }}
-              >
-                <Link
-                  to={`/team/${club.leagueSlug}/${club.teamId}`}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    textDecoration: 'none',
-                    color: 'var(--fm-text)',
-                    fontWeight: 600,
-                    fontSize: 13.5,
-                    minWidth: 0,
-                    flex: 1,
-                  }}
-                >
-                  <TeamCrest logo={club.teamLogo} name={club.teamName} size={28} />
-                  <span
+          <div style={{ padding: 14 }}>
+            {follows.teams.length === 0 ? (
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--fm-text-secondary)', lineHeight: 1.5 }}>
+                You are not following any clubs yet. Pick from Popular Clubs or browse any league.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {follows.teams.map((team) => (
+                  <div
+                    key={`${team.leagueSlug}-${team.teamId}`}
                     style={{
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      padding: '10px 12px',
+                      borderRadius: 12,
+                      background: 'var(--fm-card-elevated)',
+                      border: '1px solid var(--fm-border-subtle)',
                     }}
                   >
-                    {club.teamName}
-                  </span>
-                </Link>
+                    <Link
+                      to={`/team/${team.leagueSlug}/${team.teamId}`}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        textDecoration: 'none',
+                        color: 'var(--fm-text)',
+                        fontWeight: 700,
+                        fontSize: 13.5,
+                        minWidth: 0,
+                        flex: 1,
+                      }}
+                    >
+                      <TeamCrest logo={team.teamLogo} name={team.teamName} size={28} />
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {team.teamName}
+                      </span>
+                    </Link>
 
-                <button
-                  type="button"
-                  className={`fm-pill ${followed ? 'primary' : ''}`}
-                  style={{ padding: '5px 11px', fontSize: 12, flexShrink: 0 }}
-                  disabled={busyId === club.teamId}
-                  onClick={() => handleToggleTeam(club)}
-                >
-                  <Star size={12} fill={followed ? 'currentColor' : 'none'} />
-                  <span>{followed ? 'Following' : 'Follow'}</span>
-                </button>
+                    <button
+                      type="button"
+                      className="fm-circle-btn"
+                      style={{ width: 30, height: 30, flexShrink: 0 }}
+                      disabled={busyId === team.teamId}
+                      onClick={() => handleToggleTeam(team)}
+                      aria-label={`Unfollow ${team.teamName}`}
+                      title="Unfollow"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
               </div>
-            );
-          })}
-        </div>
-      </section>
+            )}
+          </div>
+        </section>
+
+        {/* Followed Players */}
+        <section className="fm-card">
+          <div className="fm-card-header">
+            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>
+              Followed Players
+            </h2>
+            <span className="mono" style={{ fontSize: 12, color: 'var(--fm-text-muted)' }}>
+              {follows.players.length}
+            </span>
+          </div>
+
+          <div style={{ padding: 14 }}>
+            {follows.players.length === 0 ? (
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--fm-text-secondary)', lineHeight: 1.5 }}>
+                Open any club squad (for example Inter Miami CF or Arsenal) and star players to track them here.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {follows.players.map((pl) => (
+                  <div
+                    key={pl.playerId}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      padding: '10px 12px',
+                      borderRadius: 12,
+                      background: 'var(--fm-card-elevated)',
+                      border: '1px solid var(--fm-border-subtle)',
+                    }}
+                  >
+                    <Link
+                      to={`/player/${pl.leagueSlug}/${pl.teamId}/${pl.playerId}`}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        textDecoration: 'none',
+                        color: 'var(--fm-text)',
+                        minWidth: 0,
+                        flex: 1,
+                      }}
+                    >
+                      <PlayerAvatar name={pl.playerName} size={30} />
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, fontSize: 13.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {pl.playerName}
+                        </div>
+                        <div style={{ fontSize: 11.5, color: 'var(--fm-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {pl.teamName} · {pl.position}
+                        </div>
+                      </div>
+                    </Link>
+
+                    <button
+                      type="button"
+                      className="fm-circle-btn"
+                      style={{ width: 30, height: 30, flexShrink: 0 }}
+                      disabled={busyId === pl.playerId}
+                      onClick={() => handleRemovePlayer(pl)}
+                      aria-label={`Unfollow ${pl.playerName}`}
+                      title="Unfollow"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Popular Clubs Quick Follow */}
+        <section className="fm-card">
+          <div className="fm-card-header">
+            <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>
+              Popular Clubs (MLS &amp; Europe)
+            </h2>
+            <span className="mono" style={{ fontSize: 12, color: 'var(--fm-text-muted)' }}>
+              {QUICK_CLUBS.length}
+            </span>
+          </div>
+
+          <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {QUICK_CLUBS.map((club) => {
+              const followed = follows.teams.some(
+                (t) => t.leagueSlug === club.leagueSlug && t.teamId === club.teamId,
+              );
+              return (
+                <div
+                  key={club.teamId}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                    padding: '10px 12px',
+                    borderRadius: 12,
+                    background: 'var(--fm-card-elevated)',
+                    border: '1px solid var(--fm-border-subtle)',
+                  }}
+                >
+                  <Link
+                    to={`/team/${club.leagueSlug}/${club.teamId}`}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 10,
+                      textDecoration: 'none',
+                      color: 'var(--fm-text)',
+                      fontWeight: 600,
+                      fontSize: 13.5,
+                      minWidth: 0,
+                      flex: 1,
+                    }}
+                  >
+                    <TeamCrest logo={club.teamLogo} name={club.teamName} size={26} />
+                    <span
+                      style={{
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {club.teamName}
+                    </span>
+                  </Link>
+
+                  <button
+                    type="button"
+                    className={`fm-pill ${followed ? 'primary' : ''}`}
+                    style={{ padding: '5px 11px', fontSize: 12, flexShrink: 0 }}
+                    disabled={busyId === club.teamId}
+                    onClick={() => handleToggleTeam(club)}
+                  >
+                    <Star size={12} fill={followed ? 'currentColor' : 'none'} />
+                    <span>{followed ? 'Following' : 'Follow'}</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
