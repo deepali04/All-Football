@@ -1,8 +1,11 @@
-import { ArrowLeft, Calendar, MapPin, Shield, Users } from 'lucide-react';
+import { ArrowLeft, Calendar, Flame, MapPin, Shield, Sparkles, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { revealMatchScore } from '../../store/slices/uiSlice';
 import { v3Api } from '../api';
 import { formatKickoffTime, formatShortMatchDate } from '../dateUtils';
+import { buildCatchMeUp, computeExcitementRating } from '../matchInsights';
 import type { RealLineupEntry, RealMatchDetailResponse } from '../types';
 import { LeagueLogo, TeamCrest } from '../components/Logos';
 
@@ -137,6 +140,9 @@ export function MatchDetailPage() {
   const { slug = 'eng.1', eventId = '' } = useParams<{ slug: string; eventId: string }>();
   const [data, setData] = useState<RealMatchDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const dispatch = useAppDispatch();
+  const spoilerFree = useAppSelector((s) => s.ui.spoilerFree);
+  const revealedMatchIds = useAppSelector((s) => s.ui.revealedMatchIds);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<MatchTab>('events');
 
@@ -371,6 +377,99 @@ export function MatchDetailPage() {
             </span>
           )}
         </div>
+
+        {!isPre && (() => {
+          const excitement = computeExcitementRating(data);
+          const summaryLines = buildCatchMeUp(data);
+          const hideSpoilers = spoilerFree && !revealedMatchIds.includes(match.id);
+          return (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                gap: 14,
+                padding: '14px 18px',
+                borderTop: '1px solid var(--fm-border-subtle)',
+                background: 'var(--fm-card)',
+              }}
+            >
+              <div
+                style={{
+                  padding: '12px 14px',
+                  borderRadius: 12,
+                  border: '1px solid var(--fm-border)',
+                  background: 'var(--fm-card-elevated)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13 }}>
+                    <Sparkles size={14} color="var(--fm-accent)" />
+                    Catch Me Up
+                  </span>
+                  {hideSpoilers && (
+                    <button
+                      type="button"
+                      className="fm-pill"
+                      onClick={() => dispatch(revealMatchScore(match.id))}
+                    >
+                      Reveal Summary
+                    </button>
+                  )}
+                </div>
+                {hideSpoilers ? (
+                  <p style={{ margin: 0, fontSize: 12.5, color: 'var(--fm-text-muted)' }}>
+                    Spoiler-Free mode is on. Tap &ldquo;Reveal Summary&rdquo; when you&apos;re ready.
+                  </p>
+                ) : (
+                  <ul style={{ margin: 0, paddingLeft: 16, fontSize: 12.5, color: 'var(--fm-text-secondary)', lineHeight: 1.55 }}>
+                    {summaryLines.map((line, i) => (
+                      <li key={i}>{line}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div
+                style={{
+                  padding: '12px 14px',
+                  borderRadius: 12,
+                  border: '1px solid var(--fm-border)',
+                  background: 'var(--fm-card-elevated)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13 }}>
+                    <Flame size={14} color="var(--fm-accent)" />
+                    Worth Watching? (Spoiler-Free)
+                  </span>
+                  <span
+                    className="mono"
+                    style={{
+                      fontSize: 18,
+                      fontWeight: 800,
+                      color: 'var(--fm-accent)',
+                    }}
+                  >
+                    {excitement.score.toFixed(1)}/10
+                  </span>
+                </div>
+                <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                  <span className="fm-pill active" style={{ fontSize: 11.5, padding: '3px 9px' }}>
+                    {excitement.label}
+                  </span>
+                  {excitement.reasons.map((r) => (
+                    <span key={r} style={{ fontSize: 12, color: 'var(--fm-text-muted)' }}>
+                      · {r}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         <div className="fm-tabs">
           <button

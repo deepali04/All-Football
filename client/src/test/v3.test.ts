@@ -7,8 +7,9 @@ import accountReducer, {
   signOut,
 } from '../store/slices/accountSlice';
 import uiReducer from '../store/slices/uiSlice';
+import { buildCatchMeUp, computeExcitementRating } from '../v3/matchInsights';
 import { computeLeaderboard, scorePrediction } from '../v3/predictionsScoring';
-import type { RealMatchSummaryCard } from '../v3/types';
+import type { RealMatchDetailResponse, RealMatchSummaryCard } from '../v3/types';
 import {
   formatSeasonLabel,
   fromInputDate,
@@ -168,5 +169,50 @@ describe('GoalMate v3 Client State & Date Utilities', () => {
     expect(board[1].userId).toBe('u1');
     expect(board[1].points).toBe(1);
     expect(board[1].correctOutcomes).toBe(1);
+  });
+
+  it('builds 3-line Catch Me Up summary and spoiler-free Excitement Rating', () => {
+    const detail: RealMatchDetailResponse = {
+      match: {
+        id: 'm-thriller',
+        leagueSlug: 'eng.1',
+        leagueName: 'Premier League',
+        leagueLogoLight: '',
+        leagueLogoDark: '',
+        country: 'England',
+        dateIso: '2026-12-31T15:00:00Z',
+        state: 'in',
+        statusDetail: "82'",
+        clock: "82'",
+        venue: 'Emirates Stadium',
+        home: { id: '1', name: 'Arsenal', shortName: 'ARS', abbreviation: 'ARS', color: '#EF0107', logo: '', score: '2' },
+        away: { id: '2', name: 'Liverpool', shortName: 'LIV', abbreviation: 'LIV', color: '#C8102E', logo: '', score: '2' },
+      },
+      stats: [
+        { label: 'Possession', name: 'possessionPct', homeValue: '54%', awayValue: '46%', homeNumeric: 54, awayNumeric: 46 },
+        { label: 'Total Shots', name: 'totalShots', homeValue: '15', awayValue: '12', homeNumeric: 15, awayNumeric: 12 },
+        { label: 'Shots on Target', name: 'shotsOnTarget', homeValue: '7', awayValue: '5', homeNumeric: 7, awayNumeric: 5 },
+      ],
+      events: [
+        { id: 'e1', clock: "19'", type: 'Goal', isGoal: true, isCard: false, teamId: '1', teamName: 'Arsenal', side: 'home', text: 'Goal', players: ['Saka'] },
+        { id: 'e2', clock: "78'", type: 'Goal', isGoal: true, isCard: false, teamId: '2', teamName: 'Liverpool', side: 'away', text: 'Goal', players: ['Salah'] },
+      ],
+      homeFormation: '4-3-3',
+      awayFormation: '4-3-3',
+      homeLineup: [],
+      awayLineup: [],
+      commentary: [],
+    };
+
+    const excitement = computeExcitementRating(detail);
+    expect(excitement.score).toBeGreaterThanOrEqual(8);
+    expect(excitement.reasons.join(' ')).not.toContain('Arsenal');
+    expect(excitement.reasons.join(' ')).not.toContain('Liverpool');
+
+    const lines = buildCatchMeUp(detail);
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toContain('2-2');
+    expect(lines[1]).toContain('Saka');
+    expect(lines[2]).toContain('54%');
   });
 });
